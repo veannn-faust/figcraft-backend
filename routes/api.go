@@ -116,6 +116,11 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Delete("/inventory/{id}", inventoryDestroy)
 	r.Post("/inventory/{id}/stock-in", inventoryStockIn)
 
+	r.Get("/assets", assetsIndex)
+	r.Post("/assets", assetsStore)
+	r.Put("/assets/{id}", assetsUpdate)
+	r.Delete("/assets/{id}", assetsDestroy)
+
 	_ = cfg
 }
 
@@ -373,7 +378,7 @@ func figcraftDashboard(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	items, err := services.From(r).Inventory.All(r)
+	items, err := services.From(r).Assets.All(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -402,7 +407,7 @@ func figcraftDashboard(r *web.Request) *web.Response {
 }
 
 func figcraftDashboardRefresh(r *web.Request) *web.Response {
-	items, err := services.From(r).Inventory.All(r)
+	items, err := services.From(r).Assets.All(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -432,7 +437,7 @@ func figcraftDashboardRefresh(r *web.Request) *web.Response {
 }
 
 func figcraftDashboardSync(r *web.Request) *web.Response {
-	items, err := services.From(r).Inventory.All(r)
+	items, err := services.From(r).Assets.All(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -518,7 +523,7 @@ func figcraftDashboardTitle(r *web.Request) *web.Response {
 }
 
 func inventoryIndex(r *web.Request) *web.Response {
-	items, err := services.From(r).Inventory.All(r)
+	items, err := services.From(r).Assets.All(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -622,6 +627,102 @@ func inventoryDestroy(r *web.Request) *web.Response {
 	}
 
 	item, err := services.From(r).Inventory.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+type AssetRequest struct {
+	NomorAset   string `json:"nomor_aset"`
+	JenisBarang string `json:"jenis_barang"`
+	Tempat      string `json:"tempat"`
+	Pengguna    string `json:"pengguna"`
+	Kondisi     string `json:"kondisi"`
+}
+
+func assetsIndex(r *web.Request) *web.Response {
+	items, err := services.From(r).Assets.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":    true,
+		"count": len(items),
+		"items": items,
+	})
+}
+
+func assetsStore(r *web.Request) *web.Response {
+	input, err := r.Bind[AssetRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Assets.Create(
+		r,
+		services.Asset{
+			NomorAset:   input.NomorAset,
+			JenisBarang: input.JenisBarang,
+			Tempat:      input.Tempat,
+			Pengguna:    input.Pengguna,
+			Kondisi:     input.Kondisi,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+func assetsUpdate(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input, err := r.Bind[AssetRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Assets.Update(
+		r,
+		id,
+		services.Asset{
+			NomorAset:   input.NomorAset,
+			JenisBarang: input.JenisBarang,
+			Tempat:      input.Tempat,
+			Pengguna:    input.Pengguna,
+			Kondisi:     input.Kondisi,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+func assetsDestroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Assets.Delete(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}

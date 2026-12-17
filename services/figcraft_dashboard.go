@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type FigCraftDashboardParams struct {
@@ -29,30 +30,41 @@ func NewFigCraftDashboardBuilder(
 func (b *FigCraftDashboardBuilder) Create(
 	ctx context.Context,
 	input FigCraftDashboardParams,
-	items []Inventory,
+	items []Asset,
 ) (json.RawMessage, error) {
 
 	// =========================================================
-	// CALCULATE INVENTORY STATISTICS
+	// ASSET STATISTICS
 	// =========================================================
 
-	totalStock := int64(0)
-	lowStock := 0
-	outOfStock := 0
+	totalAssets := len(items)
+	goodAssets := 0
+	attentionAssets := 0
 
-	categories := make(map[string]bool)
-	categoryStock := make(map[string]int64)
+	types := make(map[string]bool)
+	locations := make(map[string]bool)
+	typeCount := make(map[string]int)
+	locationCount := make(map[string]int)
 
 	for _, item := range items {
-		totalStock += item.Stock
-		categories[item.Category] = true
-		categoryStock[item.Category] += item.Stock
+		jenis := strings.TrimSpace(item.JenisBarang)
+		tempat := strings.TrimSpace(item.Tempat)
+		kondisi := strings.TrimSpace(item.Kondisi)
 
-		switch item.Status {
-		case "Low Stock":
-			lowStock++
-		case "Out of Stock":
-			outOfStock++
+		if jenis != "" {
+			types[jenis] = true
+			typeCount[jenis]++
+		}
+
+		if tempat != "" {
+			locations[tempat] = true
+			locationCount[tempat]++
+		}
+
+		if strings.EqualFold(kondisi, "BAIK") {
+			goodAssets++
+		} else {
+			attentionAssets++
 		}
 	}
 
@@ -113,7 +125,7 @@ func (b *FigCraftDashboardBuilder) Create(
 	if _, err := b.CreateSubtitle(
 		ctx,
 		dashboardID,
-		"Inventory Management Dashboard",
+		"Asset & Inventory Management",
 	); err != nil {
 		return nil, err
 	}
@@ -130,27 +142,27 @@ func (b *FigCraftDashboardBuilder) Create(
 	}{
 		{
 			32,
-			"Total Inventory",
-			formatNumber(totalStock),
+			"Total Aset",
+			formatNumber(int64(totalAssets)),
 			"#B7F34A",
 		},
 		{
 			312,
-			"Low Stock",
-			formatNumber(int64(lowStock)),
-			"#FFE58A",
-		},
-		{
-			592,
-			"Categories",
-			formatNumber(int64(len(categories))),
+			"Kondisi Baik",
+			formatNumber(int64(goodAssets)),
 			"#C7F9E9",
 		},
 		{
+			592,
+			"Perlu Perhatian",
+			formatNumber(int64(attentionAssets)),
+			"#FFE58A",
+		},
+		{
 			872,
-			"Out of Stock",
-			formatNumber(int64(outOfStock)),
-			"#FFB4AB",
+			"Lokasi",
+			formatNumber(int64(len(locations))),
+			"#E8D9FF",
 		},
 	}
 
@@ -169,7 +181,7 @@ func (b *FigCraftDashboardBuilder) Create(
 	}
 
 	// =========================================================
-	// INVENTORY OVERVIEW
+	// ASSET OVERVIEW
 	// =========================================================
 
 	if _, err := b.CreateSectionTitle(
@@ -177,74 +189,46 @@ func (b *FigCraftDashboardBuilder) Create(
 		dashboardID,
 		32,
 		310,
-		"Inventory Overview",
+		"Asset Overview",
 	); err != nil {
 		return nil, err
 	}
 
-	categoryColors := map[string]string{
-		"Raw Materials":  "#B7F34A",
-		"Finished Goods": "#C7F9E9",
-		"Packaging":      "#FFE58A",
-		"Spare Parts":    "#E8D9FF",
+	typeColors := []string{
+		"#B7F34A",
+		"#C7F9E9",
+		"#FFE58A",
+		"#E8D9FF",
 	}
 
-	categoryOrder := []string{
-		"Raw Materials",
-		"Finished Goods",
-		"Packaging",
-		"Spare Parts",
-	}
+	overviewTypes := topAssetTypes(typeCount, 4)
 
-	overview := []struct {
-		x       float64
-		title   string
-		value   string
-		percent float64
-		color   string
-	}{}
-
-	for i, category := range categoryOrder {
-		stock := categoryStock[category]
-
+	for i, itemType := range overviewTypes {
 		percent := 0.0
 
-		if totalStock > 0 {
-			percent = float64(stock) / float64(totalStock) * 100
+		if totalAssets > 0 {
+			percent = float64(typeCount[itemType]) /
+				float64(totalAssets) * 100
 		}
 
-		overview = append(overview, struct {
-			x       float64
-			title   string
-			value   string
-			percent float64
-			color   string
-		}{
-			x:       32 + float64(i)*280,
-			title:   category,
-			value:   formatNumber(stock) + " " + categoryUnit(items, category),
-			percent: percent,
-			color:   categoryColors[category],
-		})
-	}
+		color := typeColors[i%len(typeColors)]
 
-	for _, item := range overview {
 		if _, err := b.CreateOverviewCard(
 			ctx,
 			dashboardID,
-			item.x,
+			32+float64(i)*280,
 			350,
-			item.title,
-			item.value,
-			item.percent,
-			item.color,
+			itemType,
+			fmt.Sprintf("%d aset", typeCount[itemType]),
+			percent,
+			color,
 		); err != nil {
 			return nil, err
 		}
 	}
 
 	// =========================================================
-	// RECENT INVENTORY
+	// RECENT ASSETS
 	// =========================================================
 
 	if _, err := b.CreateSectionTitle(
@@ -252,45 +236,45 @@ func (b *FigCraftDashboardBuilder) Create(
 		dashboardID,
 		32,
 		520,
-		"Recent Inventory",
+		"Data Inventaris",
 	); err != nil {
 		return nil, err
 	}
 
-	if _, err := b.CreateInventoryRow(
+	if _, err := b.CreateAssetRow(
 		ctx,
 		dashboardID,
 		32,
 		560,
-		"Item",
-		"Category",
-		"Stock",
-		"Status",
+		"Nomor Aset",
+		"Jenis Barang",
+		"Lokasi",
+		"Kondisi",
 		"",
 		true,
 	); err != nil {
 		return nil, err
 	}
 
-	limit := 4
+	limit := 5
 
 	if len(items) < limit {
 		limit = len(items)
 	}
 
 	for i := 0; i < limit; i++ {
-		item := items[len(items)-1-i]
+		item := items[i]
 
-		if _, err := b.CreateInventoryRow(
+		if _, err := b.CreateAssetRow(
 			ctx,
 			dashboardID,
 			32,
 			605+float64(i)*45,
-			item.Name,
-			item.Category,
-			formatNumber(item.Stock)+" "+item.Unit,
-			item.Status,
-			inventoryStatusColor(item.Status),
+			item.NomorAset,
+			item.JenisBarang,
+			item.Tempat,
+			item.Kondisi,
+			assetConditionColor(item.Kondisi),
 			false,
 		); err != nil {
 			return nil, err
@@ -306,7 +290,7 @@ func (b *FigCraftDashboardBuilder) Create(
 		dashboardID,
 		872,
 		820,
-		"Add Inventory",
+		"Tambah Aset",
 		"#B7F34A",
 	); err != nil {
 		return nil, err
@@ -317,7 +301,7 @@ func (b *FigCraftDashboardBuilder) Create(
 		dashboardID,
 		1022,
 		820,
-		"Stock In",
+		"Inventaris",
 		"#C7F9E9",
 	); err != nil {
 		return nil, err
@@ -490,7 +474,7 @@ func (b *FigCraftDashboardBuilder) CreateSectionTitle(
 }
 
 // =============================================================
-// OVERVIEW CARD + PROGRESS BAR
+// OVERVIEW CARD
 // =============================================================
 
 func (b *FigCraftDashboardBuilder) CreateOverviewCard(
@@ -580,23 +564,23 @@ func (b *FigCraftDashboardBuilder) CreateOverviewCard(
 }
 
 // =============================================================
-// INVENTORY ROW
+// ASSET ROW
 // =============================================================
 
-func (b *FigCraftDashboardBuilder) CreateInventoryRow(
+func (b *FigCraftDashboardBuilder) CreateAssetRow(
 	ctx context.Context,
 	parent int,
 	x float64,
 	y float64,
-	item string,
-	category string,
-	stock string,
-	status string,
-	statusColor string,
+	nomorAset string,
+	jenisBarang string,
+	tempat string,
+	kondisi string,
+	conditionColor string,
 	header bool,
 ) (json.RawMessage, error) {
 
-	fontSize := 13.0
+	fontSize := 12.0
 	fontWeight := 400
 
 	if header {
@@ -608,8 +592,8 @@ func (b *FigCraftDashboardBuilder) CreateInventoryRow(
 			"type":       "text",
 			"x":          16,
 			"y":          12,
-			"characters": item,
-			"name":       "Item",
+			"characters": nomorAset,
+			"name":       "Nomor Aset",
 			"props": map[string]any{
 				"fontSize":   fontSize,
 				"fontWeight": fontWeight,
@@ -617,10 +601,10 @@ func (b *FigCraftDashboardBuilder) CreateInventoryRow(
 		},
 		{
 			"type":       "text",
-			"x":          300,
+			"x":          170,
 			"y":          12,
-			"characters": category,
-			"name":       "Category",
+			"characters": jenisBarang,
+			"name":       "Jenis Barang",
 			"props": map[string]any{
 				"fontSize":   fontSize,
 				"fontWeight": fontWeight,
@@ -628,10 +612,10 @@ func (b *FigCraftDashboardBuilder) CreateInventoryRow(
 		},
 		{
 			"type":       "text",
-			"x":          560,
+			"x":          420,
 			"y":          12,
-			"characters": stock,
-			"name":       "Stock",
+			"characters": tempat,
+			"name":       "Lokasi",
 			"props": map[string]any{
 				"fontSize":   fontSize,
 				"fontWeight": fontWeight,
@@ -642,36 +626,42 @@ func (b *FigCraftDashboardBuilder) CreateInventoryRow(
 	if header {
 		children = append(children, map[string]any{
 			"type":       "text",
-			"x":          680,
+			"x":          670,
 			"y":          12,
-			"characters": status,
-			"name":       "Status",
+			"characters": kondisi,
+			"name":       "Kondisi",
 			"props": map[string]any{
 				"fontSize":   fontSize,
 				"fontWeight": fontWeight,
 			},
 		})
 	} else {
+		badgeText := kondisi
+
+		if len(badgeText) > 22 {
+			badgeText = badgeText[:22] + "..."
+		}
+
 		children = append(children, map[string]any{
 			"type":   "frame",
-			"x":      670,
+			"x":      660,
 			"y":      7,
-			"width":  120,
+			"width":  145,
 			"height": 26,
-			"name":   status + " Badge",
+			"name":   "Condition Badge",
 			"props": map[string]any{
-				"fill":         statusColor,
+				"fill":         conditionColor,
 				"cornerRadius": 13,
 			},
 			"children": []map[string]any{
 				{
 					"type":       "text",
-					"x":          12,
+					"x":          10,
 					"y":          6,
-					"characters": status,
-					"name":       "Status Label",
+					"characters": badgeText,
+					"name":       "Condition Label",
 					"props": map[string]any{
-						"fontSize":   11,
+						"fontSize":   10,
 						"fontWeight": 700,
 					},
 				},
@@ -692,7 +682,7 @@ func (b *FigCraftDashboardBuilder) CreateInventoryRow(
 		"width":  820,
 		"height": 40,
 		"parent": parent,
-		"name":   "Inventory Row",
+		"name":   "Asset Row",
 		"props": map[string]any{
 			"fill":         fill,
 			"cornerRadius": 12,
@@ -754,25 +744,57 @@ func formatNumber(value int64) string {
 	return fmt.Sprintf("%d,%03d", value/1000, value%1000)
 }
 
-func categoryUnit(items []Inventory, category string) string {
-	for _, item := range items {
-		if item.Category == category {
-			return item.Unit
+func assetConditionColor(condition string) string {
+	condition = strings.TrimSpace(strings.ToUpper(condition))
+
+	if condition == "BAIK" {
+		return "#B7F34A"
+	}
+
+	if condition == "" || condition == "-" {
+		return "#E8E8E8"
+	}
+
+	return "#FFE58A"
+}
+
+func topAssetTypes(
+	counts map[string]int,
+	limit int,
+) []string {
+
+	type pair struct {
+		Name  string
+		Count int
+	}
+
+	items := make([]pair, 0, len(counts))
+
+	for name, count := range counts {
+		items = append(items, pair{
+			Name:  name,
+			Count: count,
+		})
+	}
+
+	// Sort sederhana berdasarkan jumlah terbesar.
+	for i := 0; i < len(items); i++ {
+		for j := i + 1; j < len(items); j++ {
+			if items[j].Count > items[i].Count {
+				items[i], items[j] = items[j], items[i]
+			}
 		}
 	}
 
-	return "pcs"
-}
-
-func inventoryStatusColor(status string) string {
-	switch status {
-	case "Low Stock":
-		return "#FFE58A"
-	case "Out of Stock":
-		return "#FFB4AB"
-	case "In Stock":
-		return "#B7F34A"
-	default:
-		return "#E8E8E8"
+	if len(items) > limit {
+		items = items[:limit]
 	}
+
+	result := make([]string, 0, len(items))
+
+	for _, item := range items {
+		result = append(result, item.Name)
+	}
+
+	return result
 }

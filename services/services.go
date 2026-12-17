@@ -9,8 +9,9 @@ import (
 )
 
 type Services struct {
-	FigCraft *FigCraftClient
+	FigCraft  *FigCraftClient
 	Inventory *InventoryService
+	Assets    *AssetsService
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -20,8 +21,9 @@ func New(env *config.Env, app *laravel.App) Services {
 	}
 
 	return Services{
-		FigCraft: figcraft,
+		FigCraft:  figcraft,
 		Inventory: NewInventoryService(),
+		Assets:    NewAssetsService(),
 	}
 }
 
