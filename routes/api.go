@@ -1,0 +1,633 @@
+package routes
+
+import (
+	"app/services"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+type ExecuteRequest struct {
+	Command string         `json:"command"`
+	Params  map[string]any `json:"params"`
+}
+
+type NodeRequest struct {
+	Type       string         `json:"type"`
+	X          float64        `json:"x"`
+	Y          float64        `json:"y"`
+	Width      float64        `json:"width"`
+	Height     float64        `json:"height"`
+	Parent     int            `json:"parent"`
+	Name       string         `json:"name"`
+	Characters string         `json:"characters"`
+	Props      map[string]any `json:"props"`
+}
+
+type FrameRequest struct {
+	X      float64        `json:"x"`
+	Y      float64        `json:"y"`
+	Width  float64        `json:"width"`
+	Height float64        `json:"height"`
+	Parent int            `json:"parent"`
+	Name   string         `json:"name"`
+	Props  map[string]any `json:"props"`
+}
+
+type TextRequest struct {
+	X          float64 `json:"x"`
+	Y          float64 `json:"y"`
+	Parent     int     `json:"parent"`
+	Characters string  `json:"characters"`
+	Name       string  `json:"name"`
+	FontSize   float64 `json:"fontSize"`
+	FontWeight int     `json:"fontWeight"`
+}
+
+type ImageRequest struct {
+	Path   string  `json:"path"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+	Parent int     `json:"parent"`
+	Name   string  `json:"name"`
+	Mode   string  `json:"mode"`
+}
+
+type CardRequest struct {
+	Parent  int     `json:"parent"`
+	X       float64 `json:"x"`
+	Y       float64 `json:"y"`
+	Width   float64 `json:"width"`
+	Height  float64 `json:"height"`
+	Title   string  `json:"title"`
+	Value   string  `json:"value"`
+	Percent float64 `json:"percent"`
+	Color   string  `json:"color"`
+	Name    string  `json:"name"`
+}
+
+type DashboardRequest struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+	Name   string  `json:"name"`
+}
+
+type InventoryRequest struct {
+	Name         string `json:"name"`
+	Category     string `json:"category"`
+	Stock        int64  `json:"stock"`
+	MinimumStock int64  `json:"minimum_stock"`
+	Unit         string `json:"unit"`
+	Status       string `json:"status"`
+}
+
+type StockInRequest struct {
+	Quantity int64 `json:"quantity"`
+}
+
+func API(r *routing.Router, cfg *config.Config) {
+	r.Get("/version", version)
+
+	r.Get("/figcraft/status", figcraftStatus)
+	r.Get("/figcraft/commands", figcraftCommands)
+
+	r.Post("/figcraft/execute", figcraftExecute)
+	r.Post("/figcraft/node", figcraftNode)
+	r.Post("/figcraft/frame", figcraftFrame)
+	r.Post("/figcraft/text", figcraftText)
+	r.Post("/figcraft/image", figcraftImage)
+	r.Post("/figcraft/card", figcraftCard)
+
+	r.Post("/figcraft/dashboard", figcraftDashboard)
+	r.Post("/figcraft/dashboard/refresh", figcraftDashboardRefresh)
+	r.Post("/figcraft/dashboard/sync", figcraftDashboardSync)
+	r.Post("/figcraft/dashboard/header", figcraftDashboardHeader)
+	r.Post("/figcraft/dashboard/title", figcraftDashboardTitle)
+
+	r.Get("/inventory", inventoryIndex)
+	r.Post("/inventory", inventoryStore)
+	r.Put("/inventory/{id}", inventoryUpdate)
+	r.Delete("/inventory/{id}", inventoryDestroy)
+	r.Post("/inventory/{id}/stock-in", inventoryStockIn)
+
+	_ = cfg
+}
+
+func version(r *web.Request) *web.Response {
+	return web.JSON(map[string]any{
+		"laravel": laravel.Version,
+	})
+}
+
+func figcraftStatus(r *web.Request) *web.Response {
+	result, err := services.From(r).FigCraft.Call(
+		r,
+		"engine.execute",
+		map[string]any{
+			"command": "frame.create",
+			"params": map[string]any{
+				"preset": "iPhone 16",
+				"x":      0,
+				"y":      0,
+			},
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftCommands(r *web.Request) *web.Response {
+	result, err := services.From(r).FigCraft.Commands(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftExecute(r *web.Request) *web.Response {
+	input, err := r.Bind[ExecuteRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	result, err := services.From(r).FigCraft.Execute(
+		r,
+		input.Command,
+		input.Params,
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftNode(r *web.Request) *web.Response {
+	input, err := r.Bind[NodeRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := map[string]any{
+		"type": input.Type,
+		"x":    input.X,
+		"y":    input.Y,
+	}
+
+	if input.Width > 0 {
+		params["width"] = input.Width
+	}
+
+	if input.Height > 0 {
+		params["height"] = input.Height
+	}
+
+	if input.Parent > 0 {
+		params["parent"] = input.Parent
+	}
+
+	if input.Name != "" {
+		params["name"] = input.Name
+	}
+
+	if input.Characters != "" {
+		params["characters"] = input.Characters
+	}
+
+	if len(input.Props) > 0 {
+		params["props"] = input.Props
+	}
+
+	result, err := services.From(r).FigCraft.CreateNode(r, params)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftFrame(r *web.Request) *web.Response {
+	input, err := r.Bind[FrameRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := map[string]any{
+		"x":      input.X,
+		"y":      input.Y,
+		"width":  input.Width,
+		"height": input.Height,
+	}
+
+	if input.Parent > 0 {
+		params["parent"] = input.Parent
+	}
+
+	if input.Name != "" {
+		params["name"] = input.Name
+	}
+
+	if len(input.Props) > 0 {
+		params["props"] = input.Props
+	}
+
+	result, err := services.From(r).FigCraft.CreateFrame(r, params)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftText(r *web.Request) *web.Response {
+	input, err := r.Bind[TextRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	result, err := services.From(r).FigCraft.CreateText(
+		r,
+		services.FigCraftTextParams{
+			X:          input.X,
+			Y:          input.Y,
+			Parent:     input.Parent,
+			Characters: input.Characters,
+			Name:       input.Name,
+			FontSize:   input.FontSize,
+			FontWeight: input.FontWeight,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftImage(r *web.Request) *web.Response {
+	input, err := r.Bind[ImageRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	result, err := services.From(r).FigCraft.CreateImage(
+		r,
+		services.FigCraftImageParams{
+			Path:   input.Path,
+			X:      input.X,
+			Y:      input.Y,
+			Width:  input.Width,
+			Height: input.Height,
+			Parent: input.Parent,
+			Name:   input.Name,
+			Mode:   input.Mode,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftCard(r *web.Request) *web.Response {
+	input, err := r.Bind[CardRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := map[string]any{
+		"x":      input.X,
+		"y":      input.Y,
+		"width":  input.Width,
+		"height": input.Height,
+		"title":  input.Title,
+		"value":  input.Value,
+	}
+
+	if input.Parent > 0 {
+		params["parent"] = input.Parent
+	}
+
+	if input.Percent > 0 {
+		params["percent"] = input.Percent
+	}
+
+	if input.Color != "" {
+		params["color"] = input.Color
+	}
+
+	if input.Name != "" {
+		params["name"] = input.Name
+	}
+
+	result, err := services.From(r).FigCraft.Execute(
+		r,
+		"card.create",
+		params,
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftDashboard(r *web.Request) *web.Response {
+	input, err := r.Bind[DashboardRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	items, err := services.From(r).Inventory.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := services.FigCraftDashboardParams{
+		X:      input.X,
+		Y:      input.Y,
+		Width:  input.Width,
+		Height: input.Height,
+		Name:   input.Name,
+	}
+
+	builder := services.NewFigCraftDashboardBuilder(
+		services.From(r).FigCraft,
+	)
+
+	result, err := builder.Create(r, params, items)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftDashboardRefresh(r *web.Request) *web.Response {
+	items, err := services.From(r).Inventory.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := services.FigCraftDashboardParams{
+		X:      0,
+		Y:      0,
+		Width:  1200,
+		Height: 900,
+		Name:   "Inventory Dashboard",
+	}
+
+	builder := services.NewFigCraftDashboardBuilder(
+		services.From(r).FigCraft,
+	)
+
+	result, err := builder.Create(r, params, items)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"count":  len(items),
+		"result": result,
+	})
+}
+
+func figcraftDashboardSync(r *web.Request) *web.Response {
+	items, err := services.From(r).Inventory.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	params := services.FigCraftDashboardParams{
+		X:      0,
+		Y:      0,
+		Width:  1200,
+		Height: 900,
+		Name:   "Inventory Dashboard",
+	}
+
+	builder := services.NewFigCraftDashboardBuilder(
+		services.From(r).FigCraft,
+	)
+
+	result, err := builder.Create(r, params, items)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":        true,
+		"message":   "dashboard synchronized",
+		"inventory": len(items),
+		"dashboard": result,
+	})
+}
+
+func figcraftDashboardHeader(r *web.Request) *web.Response {
+	input, err := r.Bind[DashboardRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	result, err := services.From(r).FigCraft.Execute(
+		r,
+		"frame.create",
+		map[string]any{
+			"x":      input.X,
+			"y":      input.Y,
+			"width":  input.Width,
+			"height": input.Height,
+			"name":   input.Name,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func figcraftDashboardTitle(r *web.Request) *web.Response {
+	input, err := r.Bind[TextRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	result, err := services.From(r).FigCraft.CreateText(
+		r,
+		services.FigCraftTextParams{
+			X:          input.X,
+			Y:          input.Y,
+			Parent:     input.Parent,
+			Characters: input.Characters,
+			Name:       input.Name,
+			FontSize:   input.FontSize,
+			FontWeight: input.FontWeight,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":     true,
+		"result": result,
+	})
+}
+
+func inventoryIndex(r *web.Request) *web.Response {
+	items, err := services.From(r).Inventory.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":    true,
+		"count": len(items),
+		"items": items,
+	})
+}
+
+func inventoryStore(r *web.Request) *web.Response {
+	input, err := r.Bind[InventoryRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Inventory.Create(
+		r,
+		services.Inventory{
+			Name:         input.Name,
+			Category:     input.Category,
+			Stock:        input.Stock,
+			MinimumStock: input.MinimumStock,
+			Unit:         input.Unit,
+			Status:       input.Status,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+func inventoryUpdate(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input, err := r.Bind[InventoryRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Inventory.Update(
+		r,
+		id,
+		services.Inventory{
+			Name:         input.Name,
+			Category:     input.Category,
+			Stock:        input.Stock,
+			MinimumStock: input.MinimumStock,
+			Unit:         input.Unit,
+		},
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+func inventoryStockIn(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	input, err := r.Bind[StockInRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Inventory.StockIn(
+		r,
+		id,
+		input.Quantity,
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
+
+func inventoryDestroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	item, err := services.From(r).Inventory.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"item": item,
+	})
+}
