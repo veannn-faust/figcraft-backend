@@ -502,6 +502,25 @@ func figcraftDashboardSync(r *web.Request) *web.Response {
 	})
 }
 
+func syncFigCraftDashboard(r *web.Request) error {
+	items, err := services.From(r).Assets.All(r)
+	if err != nil {
+		return err
+	}
+
+	builder := services.NewFigCraftDashboardBuilder(
+		services.From(r).FigCraft,
+	)
+
+	dashboardID := services.LoadFigCraftDashboardID()
+
+	if dashboardID == 0 {
+		return fmt.Errorf("figcraft dashboard id belum tersedia")
+	}
+
+	return builder.Update(r, dashboardID, items)
+}
+
 func figcraftDashboardHeader(r *web.Request) *web.Response {
 	input, err := r.Bind[DashboardRequest]()
 	if err != nil {
@@ -713,6 +732,8 @@ func assetsStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	_ = syncFigCraftDashboard(r)
+
 	return web.JSON(map[string]any{
 		"ok":   true,
 		"item": item,
@@ -745,6 +766,8 @@ func assetsUpdate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	_ = syncFigCraftDashboard(r)
+
 	return web.JSON(map[string]any{
 		"ok":   true,
 		"item": item,
@@ -761,6 +784,8 @@ func assetsDestroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+
+	_ = syncFigCraftDashboard(r)
 
 	return web.JSON(map[string]any{
 		"ok":   true,
