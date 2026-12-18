@@ -14,3 +14,5 @@ storage/framework/
 *.log
 
 app.exe
+
+public/hot
