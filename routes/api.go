@@ -2,6 +2,8 @@ package routes
 
 import (
 	"app/services"
+	"encoding/json"
+	"fmt"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -454,16 +456,49 @@ func figcraftDashboardSync(r *web.Request) *web.Response {
 		services.From(r).FigCraft,
 	)
 
+	dashboardID := services.LoadFigCraftDashboardID()
+
+	if dashboardID > 0 {
+		if err := builder.Update(r, dashboardID, items); err == nil {
+			return web.JSON(map[string]any{
+				"ok":        true,
+				"message":   "dashboard updated",
+				"inventory": len(items),
+				"dashboard": map[string]any{
+					"id": dashboardID,
+				},
+			})
+		}
+	}
+
 	result, err := builder.Create(r, params, items)
 	if err != nil {
 		return web.Fail(err)
 	}
 
+	var created struct {
+		ID int64 `json:"id"`
+	}
+
+	if err := json.Unmarshal(result, &created); err != nil {
+		return web.Fail(err)
+	}
+
+	if created.ID == 0 {
+		return web.Fail(fmt.Errorf("dashboard id tidak ditemukan"))
+	}
+
+	if err := services.SaveFigCraftDashboardID(created.ID); err != nil {
+		return web.Fail(err)
+	}
+
 	return web.JSON(map[string]any{
 		"ok":        true,
-		"message":   "dashboard synchronized",
+		"message":   "dashboard created",
 		"inventory": len(items),
-		"dashboard": result,
+		"dashboard": map[string]any{
+			"id": created.ID,
+		},
 	})
 }
 

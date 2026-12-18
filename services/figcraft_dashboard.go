@@ -675,6 +675,11 @@ func (b *FigCraftDashboardBuilder) CreateAssetRow(
 		fill = "#EDE8DD"
 	}
 
+	rowName := "Asset Row"
+	if header {
+		rowName = "Asset Header"
+	}
+
 	return b.Client.CreateNode(ctx, map[string]any{
 		"type":   "frame",
 		"x":      x,
@@ -682,7 +687,7 @@ func (b *FigCraftDashboardBuilder) CreateAssetRow(
 		"width":  820,
 		"height": 40,
 		"parent": parent,
-		"name":   "Asset Row",
+		"name":   rowName,
 		"props": map[string]any{
 			"fill":         fill,
 			"cornerRadius": 12,
@@ -797,4 +802,267 @@ func topAssetTypes(
 	}
 
 	return result
+}
+
+func (b *FigCraftDashboardBuilder) Update(
+	ctx context.Context,
+	dashboardID int64,
+	items []Asset,
+) error {
+	totalAssets := len(items)
+	goodAssets := 0
+	attentionAssets := 0
+
+	locations := map[string]bool{}
+	typeCount := map[string]int{}
+
+	for _, item := range items {
+		jenis := strings.TrimSpace(item.JenisBarang)
+		tempat := strings.TrimSpace(item.Tempat)
+		kondisi := strings.TrimSpace(item.Kondisi)
+
+		if jenis != "" {
+			typeCount[jenis]++
+		}
+
+		if tempat != "" {
+			locations[tempat] = true
+		}
+
+		if strings.EqualFold(kondisi, "BAIK") {
+			goodAssets++
+		} else {
+			attentionAssets++
+		}
+	}
+
+	// Ambil dashboard existing.
+	raw, err := b.Client.GetNode(ctx, dashboardID)
+	if err != nil {
+		return err
+	}
+
+	var dashboard struct {
+		ID       int64 `json:"id"`
+		Children []struct {
+			ID   int64  `json:"id"`
+			Name string `json:"name"`
+		} `json:"children"`
+	}
+
+	if err := json.Unmarshal(raw, &dashboard); err != nil {
+		return err
+	}
+
+	if dashboard.ID == 0 {
+		return fmt.Errorf("dashboard %d tidak ditemukan", dashboardID)
+	}
+
+	// Helper mencari child berdasarkan nama.
+	findChild := func(name string) int64 {
+		for _, child := range dashboard.Children {
+			if child.Name == name {
+				return child.ID
+			}
+		}
+		return 0
+	}
+
+	// Update KPI.
+	kpi := []struct {
+		cardName string
+		value    string
+	}{
+		{"Total Aset Card", formatNumber(int64(totalAssets))},
+		{"Kondisi Baik Card", formatNumber(int64(goodAssets))},
+		{"Perlu Perhatian Card", formatNumber(int64(attentionAssets))},
+		{"Lokasi Card", formatNumber(int64(len(locations)))},
+	}
+
+	for _, item := range kpi {
+		cardID := findChild(item.cardName)
+		if cardID == 0 {
+			continue
+		}
+
+		cardRaw, err := b.Client.GetNode(ctx, cardID)
+		if err != nil {
+			continue
+		}
+
+		var card struct {
+			Children []struct {
+				ID   int64  `json:"id"`
+				Name string `json:"name"`
+			} `json:"children"`
+		}
+
+		if err := json.Unmarshal(cardRaw, &card); err != nil {
+			continue
+		}
+
+		for _, child := range card.Children {
+			if child.Name == "Card Value" {
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": item.value,
+				})
+				if err != nil {
+					return err
+				}
+			}
+		}
+	}
+
+	// Update overview cards.
+	overviewTypes := topAssetTypes(typeCount, 4)
+
+	for _, itemType := range overviewTypes {
+		cardName := itemType + " Card"
+
+		cardID := findChild(cardName)
+		if cardID == 0 {
+			continue
+		}
+
+		cardRaw, err := b.Client.GetNode(ctx, cardID)
+		if err != nil {
+			continue
+		}
+
+		var card struct {
+			Children []struct {
+				ID    int64   `json:"id"`
+				Name  string  `json:"name"`
+				Width float64 `json:"width"`
+			} `json:"children"`
+		}
+
+		if err := json.Unmarshal(cardRaw, &card); err != nil {
+			continue
+		}
+
+		count := typeCount[itemType]
+		percent := 0.0
+
+		if totalAssets > 0 {
+			percent = float64(count) / float64(totalAssets) * 100
+		}
+
+		progressWidth := 220.0 * percent / 100.0
+
+		for _, child := range card.Children {
+			switch child.Name {
+			case "Overview Title":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": itemType,
+				})
+
+			case "Overview Value":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": fmt.Sprintf("%d aset", count),
+				})
+
+			case "Progress":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":    child.ID,
+					"width": progressWidth,
+				})
+			}
+
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	// Update 5 baris inventaris.
+	rowIDs := make([]int64, 0, 5)
+
+	for _, child := range dashboard.Children {
+		if child.Name == "Asset Row" {
+			rowIDs = append(rowIDs, child.ID)
+		}
+	}
+
+	limit := len(items)
+	if limit > 5 {
+		limit = 5
+	}
+
+	for i := 0; i < len(rowIDs) && i < limit; i++ {
+		item := items[i]
+
+		rowRaw, err := b.Client.GetNode(ctx, rowIDs[i])
+		if err != nil {
+			continue
+		}
+
+		var row struct {
+			Children []struct {
+				ID   int64  `json:"id"`
+				Name string `json:"name"`
+			} `json:"children"`
+		}
+
+		if err := json.Unmarshal(rowRaw, &row); err != nil {
+			continue
+		}
+
+		for _, child := range row.Children {
+			switch child.Name {
+			case "Nomor Aset":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": item.NomorAset,
+				})
+
+			case "Jenis Barang":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": item.JenisBarang,
+				})
+
+			case "Lokasi":
+				_, err = b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": item.Tempat,
+				})
+
+			case "Condition Badge":
+				badgeRaw, badgeErr := b.Client.GetNode(ctx, child.ID)
+				if badgeErr != nil {
+					continue
+				}
+
+				var badge struct {
+					Children []struct {
+						ID   int64  `json:"id"`
+						Name string `json:"name"`
+					} `json:"children"`
+				}
+
+				if json.Unmarshal(badgeRaw, &badge) != nil {
+					continue
+				}
+
+				for _, badgeChild := range badge.Children {
+					if badgeChild.Name == "Condition Label" {
+						_, err = b.Client.SetNode(ctx, map[string]any{
+							"id":         badgeChild.ID,
+							"characters": item.Kondisi,
+						})
+					}
+				}
+			}
+
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
