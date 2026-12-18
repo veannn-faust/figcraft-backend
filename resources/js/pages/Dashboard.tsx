@@ -35,14 +35,25 @@ const emptyForm: AssetForm = {
     kondisi: 'BAIK',
 };
 
+const menuItems: { key: MenuKey; label: string; icon: string }[] = [
+    { key: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+    { key: 'inventaris', label: 'Inventaris', icon: 'box' },
+    { key: 'kategori', label: 'Kategori', icon: 'category' },
+    { key: 'lokasi', label: 'Lokasi', icon: 'location' },
+    { key: 'pengguna', label: 'Pengguna', icon: 'users' },
+    { key: 'maintenance', label: 'Maintenance', icon: 'maintenance' },
+    { key: 'laporan', label: 'Laporan', icon: 'report' },
+    { key: 'settings', label: 'Settings', icon: 'settings' },
+];
+
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
     const paths: Record<string, React.ReactNode> = {
         dashboard: (
             <>
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
             </>
         ),
         box: (
@@ -54,10 +65,10 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
         ),
         category: (
             <>
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
             </>
         ),
         location: (
@@ -131,6 +142,23 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
                 <path d="M4 6h16M4 12h16M4 18h16" />
             </>
         ),
+        arrow: (
+            <>
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+            </>
+        ),
+        check: (
+            <>
+                <path d="m5 12 4 4L19 6" />
+            </>
+        ),
+        alert: (
+            <>
+                <path d="M10.3 3.5 2.7 17a2 2 0 0 0 1.75 3h15.1a2 2 0 0 0 1.75-3L13.7 3.5a2 2 0 0 0-3.4 0Z" />
+                <path d="M12 9v4M12 17h.01" />
+            </>
+        ),
     };
 
     return (
@@ -143,27 +171,22 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
+            aria-hidden="true"
         >
             {paths[name]}
         </svg>
     );
 }
 
-const menuItems: { key: MenuKey; label: string; icon: string }[] = [
-    { key: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { key: 'inventaris', label: 'Inventaris', icon: 'box' },
-    { key: 'kategori', label: 'Kategori', icon: 'category' },
-    { key: 'lokasi', label: 'Lokasi', icon: 'location' },
-    { key: 'pengguna', label: 'Pengguna', icon: 'users' },
-    { key: 'maintenance', label: 'Maintenance', icon: 'maintenance' },
-    { key: 'laporan', label: 'Laporan', icon: 'report' },
-];
+function isGood(condition: string) {
+    return condition.trim().toUpperCase() === 'BAIK';
+}
 
 function conditionClass(condition: string) {
-    const value = condition.toUpperCase();
+    const value = condition.trim().toUpperCase();
 
     if (value === 'BAIK') {
-        return 'bg-[#b7f34a] text-[#294000]';
+        return 'bg-[#C6EBD9] text-[#17583F]';
     }
 
     if (
@@ -171,14 +194,10 @@ function conditionClass(condition: string) {
         value.includes('OUTPUT') ||
         value === '-'
     ) {
-        return 'bg-[#c7f9e9] text-[#14624d]';
+        return 'bg-[#E8F5EF] text-[#27654E]';
     }
 
-    return 'bg-[#ffe58a] text-[#735500]';
-}
-
-function isGood(condition: string) {
-    return condition.trim().toUpperCase() === 'BAIK';
+    return 'bg-[#FFE8C7] text-[#8A5315]';
 }
 
 function Modal({
@@ -191,17 +210,35 @@ function Modal({
     onClose: () => void;
 }) {
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-            <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-[28px] bg-white p-6 shadow-2xl">
-                <div className="mb-5 flex items-center justify-between">
-                    <h2 className="text-xl font-bold text-[#20251d]">{title}</h2>
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2018]/35 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                    onClose();
+                }
+            }}
+        >
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 shadow-2xl sm:p-7">
+                <div className="mb-6 flex items-center justify-between">
+                    <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/35">
+                            TRIATAMA INVENTORY
+                        </p>
+                        <h2 className="mt-1 text-xl font-black text-[#0F2018]">
+                            {title}
+                        </h2>
+                    </div>
+
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f1f1ec] text-xl hover:bg-[#e6e6df]"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/8 bg-white text-xl text-black/55 transition hover:bg-[#EEF5E9] hover:text-black"
+                        aria-label="Tutup"
                     >
-                        Ã—
+                        ×
                     </button>
                 </div>
+
                 {children}
             </div>
         </div>
@@ -225,8 +262,10 @@ export default function Dashboard() {
     async function loadAssets() {
         try {
             setLoading(true);
+
             const response = await fetch('/api/assets');
             const data = await response.json();
+
             setAssets(data.items ?? []);
         } catch (error) {
             console.error(error);
@@ -247,7 +286,7 @@ export default function Dashboard() {
                         .map((item) => item.tempat)
                         .filter(Boolean),
                 ),
-            ),
+            ).sort(),
         [assets],
     );
 
@@ -287,7 +326,9 @@ export default function Dashboard() {
                     item.tempat,
                     item.pengguna,
                     item.kondisi,
-                ].some((value) => value?.toLowerCase().includes(q));
+                ].some((value) =>
+                    value?.toLowerCase().includes(q),
+                );
 
             const matchesLocation =
                 locationFilter === 'ALL' ||
@@ -299,12 +340,32 @@ export default function Dashboard() {
                     ? isGood(item.kondisi)
                     : !isGood(item.kondisi));
 
-            return matchesSearch && matchesLocation && matchesCondition;
+            return (
+                matchesSearch &&
+                matchesLocation &&
+                matchesCondition
+            );
         });
-    }, [assets, search, locationFilter, conditionFilter]);
+    }, [
+        assets,
+        search,
+        locationFilter,
+        conditionFilter,
+    ]);
 
-    const goodCount = assets.filter((item) => isGood(item.kondisi)).length;
+    const goodCount = assets.filter((item) =>
+        isGood(item.kondisi),
+    ).length;
+
     const attentionCount = assets.length - goodCount;
+
+    const goodPercentage = assets.length
+        ? Math.round((goodCount / assets.length) * 100)
+        : 0;
+
+    const attentionPercentage = assets.length
+        ? 100 - goodPercentage
+        : 0;
 
     const typeCounts = useMemo(() => {
         const counts: Record<string, number> = {};
@@ -316,7 +377,7 @@ export default function Dashboard() {
 
         return Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
-            .slice(0, 4);
+            .slice(0, 5);
     }, [assets]);
 
     const locationCounts = useMemo(() => {
@@ -327,7 +388,9 @@ export default function Dashboard() {
                 (counts[item.tempat] ?? 0) + 1;
         });
 
-        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        return Object.entries(counts).sort(
+            (a, b) => b[1] - a[1],
+        );
     }, [assets]);
 
     function openCreate() {
@@ -372,7 +435,7 @@ export default function Dashboard() {
 
             const data = await response.json();
 
-            if (!data.ok) {
+            if (!response.ok || !data.ok) {
                 throw new Error('Gagal menyimpan aset');
             }
 
@@ -387,14 +450,25 @@ export default function Dashboard() {
     }
 
     async function deleteAsset(asset: Asset) {
-        if (!confirm(`Hapus aset ${asset.nomor_aset || asset.jenis_barang}?`)) {
+        if (
+            !confirm(
+                `Hapus aset ${asset.nomor_aset || asset.jenis_barang}?`,
+            )
+        ) {
             return;
         }
 
         try {
-            await fetch(`/api/assets/${asset.id}`, {
-                method: 'DELETE',
-            });
+            const response = await fetch(
+                `/api/assets/${asset.id}`,
+                {
+                    method: 'DELETE',
+                },
+            );
+
+            if (!response.ok) {
+                throw new Error('Gagal menghapus aset');
+            }
 
             await loadAssets();
             setSelected(null);
@@ -417,40 +491,43 @@ export default function Dashboard() {
     }
 
     return (
-        <div className="min-h-screen bg-[#f5f1e8] text-[#20251d]">
-            {/* MOBILE OVERLAY */}
+        <div className="min-h-screen bg-[#EEF5E9] text-[#0F2018]">
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+                    className="fixed inset-0 z-30 bg-[#0F2018]/35 lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
 
             {/* SIDEBAR */}
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-[250px] flex-col bg-[#20251d] text-white transition-transform duration-200 ${
+                className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-[#C3C8C2] bg-[#F5F8F1] transition-transform duration-200 ${
                     sidebarOpen
                         ? 'translate-x-0'
                         : '-translate-x-full lg:translate-x-0'
                 }`}
             >
-                <div className="flex h-[88px] items-center gap-3 border-b border-white/10 px-6">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b7f34a] text-[#203000]">
-                        <span className="text-lg font-black">T</span>
-                    </div>
-
-                    <div>
-                        <div className="text-lg font-black tracking-tight">
-                            TRIATAMA
+                <div className="px-6 pb-5 pt-6">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F2018] text-[#C6EBD9]">
+                            <span className="text-lg font-black">
+                                T
+                            </span>
                         </div>
-                        <div className="text-[10px] uppercase tracking-[0.18em] text-white/50">
-                            Inventory System
+
+                        <div className="min-w-0">
+                            <div className="truncate text-[15px] font-black tracking-tight">
+                                TRIATAMA
+                            </div>
+                            <div className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-black/40">
+                                Inventory System
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="px-4 pt-6">
-                    <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white/35">
+                <div className="px-4">
+                    <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-black/35">
                         Main Menu
                     </p>
 
@@ -458,80 +535,86 @@ export default function Dashboard() {
                         {menuItems.map((item) => (
                             <button
                                 key={item.key}
+                                type="button"
                                 onClick={() => changeMenu(item.key)}
-                                className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition ${
+                                className={`flex h-11 w-full items-center gap-3 rounded-xl px-4 text-sm font-semibold transition ${
                                     active === item.key
-                                        ? 'bg-[#b7f34a] text-[#294000]'
-                                        : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                        ? 'bg-[#0F2018] text-white'
+                                        : 'text-black/55 hover:bg-white hover:text-[#0F2018]'
                                 }`}
                             >
-                                <Icon name={item.icon} size={19} />
+                                <Icon
+                                    name={item.icon}
+                                    size={18}
+                                />
                                 {item.label}
                             </button>
                         ))}
                     </nav>
                 </div>
 
-                <div className="mt-auto p-4">
-                    <button
-                        onClick={() => changeMenu('settings')}
-                        className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold ${
-                            active === 'settings'
-                                ? 'bg-white/10 text-white'
-                                : 'text-white/55 hover:bg-white/8 hover:text-white'
-                        }`}
-                    >
-                        <Icon name="settings" size={19} />
-                        Settings
-                    </button>
-
-                    <div className="mt-4 rounded-2xl bg-white/5 p-4">
-                        <div className="text-xs text-white/40">
-                            Asset Database
+                <div className="mt-auto border-t border-[#C3C8C2] p-4">
+                    <div className="mb-3 rounded-xl bg-white p-4">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">
+                            Database
                         </div>
-                        <div className="mt-1 text-lg font-bold">
+
+                        <div className="mt-1 text-sm font-black">
                             PostgreSQL
                         </div>
-                        <div className="mt-2 flex items-center gap-2 text-[11px] text-[#b7f34a]">
-                            <span className="h-2 w-2 rounded-full bg-[#b7f34a]" />
+
+                        <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#26704F]">
+                            <span className="h-2 w-2 rounded-full bg-[#4DAA78]" />
                             Connected
                         </div>
+                    </div>
+
+                    <div className="px-3 text-[10px] text-black/35">
+                        PT. Triata Mulia Indonesia
                     </div>
                 </div>
             </aside>
 
             {/* MAIN */}
-            <main className="min-h-screen lg:ml-[250px]">
+            <main className="min-h-screen lg:ml-[260px]">
                 {/* TOPBAR */}
-                <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-black/5 bg-[#f5f1e8]/90 px-5 backdrop-blur-xl sm:px-8">
+                <header className="sticky top-0 z-20 flex min-h-[76px] items-center justify-between border-b border-[#C3C8C2]/70 bg-[#EEF5E9]/90 px-5 backdrop-blur-xl sm:px-8">
                     <div className="flex items-center gap-3">
                         <button
-                            onClick={() => setSidebarOpen(true)}
+                            type="button"
+                            onClick={() =>
+                                setSidebarOpen(true)
+                            }
                             className="flex h-10 w-10 items-center justify-center rounded-xl bg-white lg:hidden"
                         >
-                            <Icon name="menu" />
+                            <Icon name="menu" size={19} />
                         </button>
 
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-black/35">
+                            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/35">
                                 PT. Triata Mulia Indonesia
                             </p>
-                            <h1 className="text-xl font-black">
+
+                            <h1 className="mt-0.5 text-xl font-black tracking-tight sm:text-2xl">
                                 {pageTitle()}
                             </h1>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         <button
+                            type="button"
                             onClick={loadAssets}
-                            className="hidden h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold shadow-sm sm:flex"
+                            className="hidden h-10 items-center gap-2 rounded-xl border border-[#C3C8C2] bg-[#FFFDF7] px-4 text-xs font-bold transition hover:bg-white sm:flex"
                         >
-                            <Icon name="refresh" size={16} />
+                            <Icon
+                                name="refresh"
+                                size={15}
+                            />
                             Refresh
                         </button>
 
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#20251d] text-sm font-bold text-white">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2018] text-sm font-black text-white">
                             I
                         </div>
                     </div>
@@ -541,197 +624,288 @@ export default function Dashboard() {
                     {/* DASHBOARD */}
                     {active === 'dashboard' && (
                         <div className="space-y-6">
-                            <div className="rounded-[30px] bg-white p-6 shadow-sm sm:p-8">
-                                <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+                            <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-6 sm:p-8">
+                                <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
                                     <div>
-                                        <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-black/35">
-                                            Asset & Inventory Management
-                                        </p>
-                                        <h2 className="text-2xl font-black sm:text-3xl">
-                                            Selamat datang
+                                        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#C6EBD9] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-[#17583F]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#26704F]" />
+                                            Inventory Overview
+                                        </div>
+
+                                        <h2 className="max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
+                                            Selamat datang di
+                                            TRIATAMA Inventory.
                                         </h2>
-                                        <p className="mt-2 max-w-xl text-sm text-black/45">
-                                            Kelola seluruh aset perusahaan,
-                                            lokasi, pengguna, dan kondisi
-                                            inventaris dari satu dashboard.
+
+                                        <p className="mt-3 max-w-2xl text-sm leading-6 text-black/50">
+                                            Pantau aset, kondisi,
+                                            lokasi, dan pengguna
+                                            inventaris perusahaan
+                                            dari satu dashboard.
                                         </p>
                                     </div>
 
                                     <button
+                                        type="button"
                                         onClick={openCreate}
-                                        className="flex items-center justify-center gap-2 rounded-full bg-[#b7f34a] px-5 py-3 text-sm font-bold text-[#294000] shadow-sm"
+                                        className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5"
                                     >
-                                        <Icon name="plus" size={17} />
+                                        <Icon
+                                            name="plus"
+                                            size={17}
+                                        />
                                         Tambah Aset
                                     </button>
                                 </div>
-                            </div>
+                            </section>
 
-                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                                {[
-                                    {
-                                        title: 'Total Aset',
-                                        value: assets.length,
-                                        className: 'bg-[#b7f34a]',
-                                    },
-                                    {
-                                        title: 'Kondisi Baik',
-                                        value: goodCount,
-                                        className: 'bg-[#c7f9e9]',
-                                    },
-                                    {
-                                        title: 'Perlu Perhatian',
-                                        value: attentionCount,
-                                        className: 'bg-[#ffe58a]',
-                                    },
-                                    {
-                                        title: 'Lokasi',
-                                        value: locations.length,
-                                        className: 'bg-[#e8d9ff]',
-                                    },
-                                ].map((card) => (
-                                    <div
-                                        key={card.title}
-                                        className={`rounded-[26px] p-5 ${card.className}`}
-                                    >
-                                        <p className="text-xs font-semibold opacity-65">
-                                            {card.title}
-                                        </p>
-                                        <p className="mt-3 text-3xl font-black">
-                                            {card.value}
+                            {/* KPI */}
+                            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                <KpiCard
+                                    label="Total Aset"
+                                    value={assets.length}
+                                    description="Seluruh inventaris"
+                                    icon="box"
+                                    className="bg-[#C6EBD9]"
+                                />
+
+                                <KpiCard
+                                    label="Kondisi Baik"
+                                    value={goodCount}
+                                    description={`${goodPercentage}% dari total aset`}
+                                    icon="check"
+                                    className="bg-[#FFFDF7]"
+                                />
+
+                                <KpiCard
+                                    label="Perlu Perhatian"
+                                    value={attentionCount}
+                                    description={`${attentionPercentage}% dari total aset`}
+                                    icon="alert"
+                                    className="bg-[#FFE8C7]"
+                                />
+
+                                <KpiCard
+                                    label="Lokasi"
+                                    value={locations.length}
+                                    description="Lokasi inventaris"
+                                    icon="location"
+                                    className="bg-[#E6DEF8]"
+                                />
+                            </section>
+
+                            {/* CONDITION OVERVIEW */}
+                            <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-6 sm:p-7">
+                                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                                    <div>
+                                        <h3 className="font-black">
+                                            Condition Overview
+                                        </h3>
+                                        <p className="mt-1 text-xs text-black/40">
+                                            Kondisi keseluruhan
+                                            inventaris saat ini.
                                         </p>
                                     </div>
-                                ))}
-                            </div>
 
-                            <div className="grid gap-6 xl:grid-cols-[1.35fr_1fr]">
-                                <section className="rounded-[28px] bg-white p-6 shadow-sm">
-                                    <div className="mb-5 flex items-center justify-between">
-                                        <div>
-                                            <h3 className="font-black">
-                                                Asset Overview
-                                            </h3>
-                                            <p className="text-xs text-black/40">
-                                                Berdasarkan jenis barang
-                                            </p>
+                                    <div className="flex gap-4 text-xs font-semibold">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-[#4DAA78]" />
+                                            Baik {goodCount}
                                         </div>
-                                        <button
-                                            onClick={() =>
-                                                changeMenu('inventaris')
-                                            }
-                                            className="text-xs font-bold text-[#648500]"
-                                        >
-                                            Lihat semua
-                                        </button>
+
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-[#D99135]" />
+                                            Perhatian {attentionCount}
+                                        </div>
                                     </div>
+                                </div>
 
-                                    <div className="grid gap-3 sm:grid-cols-2">
-                                        {typeCounts.map(
-                                            ([type, count], index) => {
-                                                const colors = [
-                                                    'bg-[#b7f34a]',
-                                                    'bg-[#c7f9e9]',
-                                                    'bg-[#ffe58a]',
-                                                    'bg-[#e8d9ff]',
-                                                ];
+                                <div className="mt-5 flex h-4 overflow-hidden rounded-full bg-black/5">
+                                    {assets.length > 0 && (
+                                        <>
+                                            <div
+                                                className="bg-[#4DAA78] transition-all"
+                                                style={{
+                                                    width: `${goodPercentage}%`,
+                                                }}
+                                            />
+                                            <div
+                                                className="bg-[#D99135] transition-all"
+                                                style={{
+                                                    width: `${attentionPercentage}%`,
+                                                }}
+                                            />
+                                        </>
+                                    )}
+                                </div>
 
-                                                return (
-                                                    <div
-                                                        key={type}
-                                                        className="rounded-2xl bg-[#f7f7f3] p-4"
-                                                    >
-                                                        <div className="flex justify-between gap-3">
-                                                            <span className="text-xs font-bold uppercase">
-                                                                {type}
-                                                            </span>
-                                                            <span className="text-sm font-black">
-                                                                {count}
-                                                            </span>
-                                                        </div>
-                                                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/5">
-                                                            <div
-                                                                className={`h-full rounded-full ${colors[index]}`}
-                                                                style={{
-                                                                    width: `${Math.max(
-                                                                        10,
-                                                                        (count /
-                                                                            assets.length) *
-                                                                            100,
-                                                                    )}%`,
-                                                                }}
+                                <div className="mt-3 flex justify-between text-[11px] font-semibold text-black/35">
+                                    <span>
+                                        {goodPercentage}% kondisi
+                                        baik
+                                    </span>
+                                    <span>
+                                        {attentionPercentage}%
+                                        perlu perhatian
+                                    </span>
+                                </div>
+                            </section>
+
+                            {/* DISTRIBUTION */}
+                            <section className="grid gap-5 xl:grid-cols-2">
+                                <DistributionCard
+                                    title="Kategori Inventaris"
+                                    description="Jenis barang terbanyak."
+                                >
+                                    {typeCounts.map(
+                                        (
+                                            [type, count],
+                                            index,
+                                        ) => (
+                                            <div
+                                                key={type}
+                                                className="rounded-2xl bg-[#F4F7F0] p-4"
+                                            >
+                                                <div className="flex items-center justify-between gap-4">
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F2018]">
+                                                            <Icon
+                                                                name="box"
+                                                                size={16}
                                                             />
                                                         </div>
+
+                                                        <span className="truncate text-sm font-bold">
+                                                            {type}
+                                                        </span>
                                                     </div>
-                                                );
-                                            },
-                                        )}
-                                    </div>
-                                </section>
 
-                                <section className="rounded-[28px] bg-white p-6 shadow-sm">
-                                    <div className="mb-5">
-                                        <h3 className="font-black">
-                                            Lokasi Inventaris
-                                        </h3>
-                                        <p className="text-xs text-black/40">
-                                            Distribusi aset per ruangan
-                                        </p>
-                                    </div>
+                                                    <span className="shrink-0 text-sm font-black">
+                                                        {count}
+                                                    </span>
+                                                </div>
 
-                                    <div className="space-y-3">
-                                        {locationCounts.map(
-                                            ([location, count]) => (
+                                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/5">
+                                                    <div
+                                                        className="h-full rounded-full bg-[#0F2018]"
+                                                        style={{
+                                                            width: `${
+                                                                assets.length
+                                                                    ? Math.max(
+                                                                          7,
+                                                                          (count /
+                                                                              assets.length) *
+                                                                              100,
+                                                                      )
+                                                                    : 0
+                                                            }%`,
+                                                        }}
+                                                    />
+                                                </div>
+
+                                                {index ===
+                                                    typeCounts.length -
+                                                        1 &&
+                                                    typeCounts.length <
+                                                        5 && (
+                                                        <div className="mt-2 text-[10px] text-black/30">
+                                                            Top
+                                                            kategori
+                                                            inventaris
+                                                        </div>
+                                                    )}
+                                            </div>
+                                        ),
+                                    )}
+
+                                    {!typeCounts.length && (
+                                        <EmptyState />
+                                    )}
+                                </DistributionCard>
+
+                                <DistributionCard
+                                    title="Lokasi Inventaris"
+                                    description="Distribusi aset per ruangan."
+                                >
+                                    {locationCounts
+                                        .slice(0, 6)
+                                        .map(
+                                            ([
+                                                location,
+                                                count,
+                                            ]) => (
                                                 <div
                                                     key={location}
-                                                    className="flex items-center justify-between rounded-2xl bg-[#f7f7f3] px-4 py-3"
+                                                    className="flex items-center justify-between rounded-2xl bg-[#F4F7F0] p-4"
                                                 >
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#c7f9e9]">
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
                                                             <Icon
                                                                 name="location"
                                                                 size={16}
                                                             />
                                                         </div>
-                                                        <span className="text-sm font-semibold">
-                                                            {location}
+
+                                                        <span className="truncate text-sm font-bold">
+                                                            {
+                                                                location
+                                                            }
                                                         </span>
                                                     </div>
+
                                                     <span className="rounded-full bg-white px-3 py-1 text-xs font-black">
                                                         {count}
                                                     </span>
                                                 </div>
                                             ),
                                         )}
-                                    </div>
-                                </section>
-                            </div>
 
-                            <section className="rounded-[28px] bg-white p-6 shadow-sm">
-                                <div className="mb-5 flex items-center justify-between">
+                                    {!locationCounts.length && (
+                                        <EmptyState />
+                                    )}
+                                </DistributionCard>
+                            </section>
+
+                            {/* RECENT */}
+                            <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-7">
+                                <div className="mb-5 flex items-center justify-between gap-4">
                                     <div>
                                         <h3 className="font-black">
-                                            Data Inventaris Terbaru
+                                            Inventaris Terbaru
                                         </h3>
-                                        <p className="text-xs text-black/40">
-                                            Data langsung dari PostgreSQL
+                                        <p className="mt-1 text-xs text-black/40">
+                                            Data langsung dari
+                                            PostgreSQL.
                                         </p>
                                     </div>
+
                                     <button
+                                        type="button"
                                         onClick={() =>
-                                            changeMenu('inventaris')
+                                            changeMenu(
+                                                'inventaris',
+                                            )
                                         }
-                                        className="rounded-full bg-[#c7f9e9] px-4 py-2 text-xs font-bold"
+                                        className="flex items-center gap-1.5 rounded-xl bg-[#C6EBD9] px-3 py-2 text-xs font-black text-[#17583F]"
                                     >
-                                        Inventaris
+                                        Lihat Semua
+                                        <Icon
+                                            name="arrow"
+                                            size={14}
+                                        />
                                     </button>
                                 </div>
 
-                                <AssetTable
-                                    assets={assets.slice(0, 5)}
-                                    onView={setSelected}
-                                    onEdit={openEdit}
-                                    onDelete={deleteAsset}
-                                />
+                                {loading ? (
+                                    <LoadingState />
+                                ) : (
+                                    <AssetTable
+                                        assets={assets.slice(0, 6)}
+                                        onView={setSelected}
+                                        onEdit={openEdit}
+                                        onDelete={deleteAsset}
+                                    />
+                                )}
                             </section>
                         </div>
                     )}
@@ -739,68 +913,82 @@ export default function Dashboard() {
                     {/* INVENTARIS */}
                     {active === 'inventaris' && (
                         <div className="space-y-5">
-                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                                <div>
-                                    <h2 className="text-2xl font-black">
-                                        Inventaris
-                                    </h2>
-                                    <p className="mt-1 text-sm text-black/45">
-                                        {assets.length} aset terdaftar di
-                                        sistem.
-                                    </p>
-                                </div>
+                            <PageHeader
+                                title="Inventaris"
+                                description={`${assets.length} aset terdaftar di sistem.`}
+                                action={
+                                    <button
+                                        type="button"
+                                        onClick={openCreate}
+                                        className="flex items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white"
+                                    >
+                                        <Icon
+                                            name="plus"
+                                            size={17}
+                                        />
+                                        Tambah Aset
+                                    </button>
+                                }
+                            />
 
-                                <button
-                                    onClick={openCreate}
-                                    className="flex items-center justify-center gap-2 rounded-full bg-[#b7f34a] px-5 py-3 text-sm font-bold"
-                                >
-                                    <Icon name="plus" size={17} />
-                                    Tambah Aset
-                                </button>
-                            </div>
-
-                            <div className="rounded-[28px] bg-white p-4 shadow-sm">
-                                <div className="flex flex-col gap-3 lg:flex-row">
-                                    <div className="relative flex-1">
-                                        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/35">
-                                            <Icon name="search" size={18} />
+                            <div className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-4">
+                                <div className="grid gap-3 lg:grid-cols-[1fr_210px_190px]">
+                                    <div className="relative">
+                                        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/30">
+                                            <Icon
+                                                name="search"
+                                                size={18}
+                                            />
                                         </div>
+
                                         <input
                                             value={search}
-                                            onChange={(e) =>
-                                                setSearch(e.target.value)
+                                            onChange={(event) =>
+                                                setSearch(
+                                                    event.target
+                                                        .value,
+                                                )
                                             }
-                                            placeholder="Cari nomor aset, jenis, lokasi, pengguna..."
-                                            className="w-full rounded-2xl bg-[#f5f5f0] py-3 pl-11 pr-4 text-sm outline-none ring-0 placeholder:text-black/30 focus:bg-[#efefe8]"
+                                            placeholder="Cari aset, jenis, lokasi, pengguna..."
+                                            className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white pl-11 pr-4 text-sm outline-none transition focus:border-[#0F2018]"
                                         />
                                     </div>
 
                                     <select
                                         value={locationFilter}
-                                        onChange={(e) =>
-                                            setLocationFilter(e.target.value)
+                                        onChange={(event) =>
+                                            setLocationFilter(
+                                                event.target
+                                                    .value,
+                                            )
                                         }
-                                        className="rounded-2xl bg-[#f5f5f0] px-4 py-3 text-sm font-medium outline-none"
+                                        className="h-11 rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm font-semibold outline-none"
                                     >
                                         <option value="ALL">
                                             Semua Lokasi
                                         </option>
-                                        {locations.map((location) => (
-                                            <option
-                                                key={location}
-                                                value={location}
-                                            >
-                                                {location}
-                                            </option>
-                                        ))}
+
+                                        {locations.map(
+                                            (location) => (
+                                                <option
+                                                    key={location}
+                                                    value={location}
+                                                >
+                                                    {location}
+                                                </option>
+                                            ),
+                                        )}
                                     </select>
 
                                     <select
                                         value={conditionFilter}
-                                        onChange={(e) =>
-                                            setConditionFilter(e.target.value)
+                                        onChange={(event) =>
+                                            setConditionFilter(
+                                                event.target
+                                                    .value,
+                                            )
                                         }
-                                        className="rounded-2xl bg-[#f5f5f0] px-4 py-3 text-sm font-medium outline-none"
+                                        className="h-11 rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm font-semibold outline-none"
                                     >
                                         <option value="ALL">
                                             Semua Kondisi
@@ -815,43 +1003,50 @@ export default function Dashboard() {
                                 </div>
                             </div>
 
-                            <div className="rounded-[28px] bg-white p-4 shadow-sm sm:p-6">
+                            <div className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-4 sm:p-6">
+                                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                                    <p className="text-sm font-semibold text-black/45">
+                                        Menampilkan{' '}
+                                        <span className="font-black text-[#0F2018]">
+                                            {
+                                                filteredAssets.length
+                                            }
+                                        </span>{' '}
+                                        aset
+                                    </p>
+
+                                    {(search ||
+                                        locationFilter !==
+                                            'ALL' ||
+                                        conditionFilter !==
+                                            'ALL') && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearch('');
+                                                setLocationFilter(
+                                                    'ALL',
+                                                );
+                                                setConditionFilter(
+                                                    'ALL',
+                                                );
+                                            }}
+                                            className="rounded-lg px-2 py-1 text-xs font-bold text-black/40 hover:bg-[#EEF5E9] hover:text-black"
+                                        >
+                                            Reset Filter
+                                        </button>
+                                    )}
+                                </div>
+
                                 {loading ? (
-                                    <div className="py-20 text-center text-sm text-black/40">
-                                        Memuat data inventaris...
-                                    </div>
+                                    <LoadingState />
                                 ) : (
-                                    <>
-                                        <div className="mb-4 flex items-center justify-between">
-                                            <p className="text-sm font-semibold text-black/45">
-                                                Menampilkan{' '}
-                                                <span className="font-black text-black">
-                                                    {filteredAssets.length}
-                                                </span>{' '}
-                                                aset
-                                            </p>
-
-                                            <button
-                                                onClick={() => {
-                                                    setSearch('');
-                                                    setLocationFilter('ALL');
-                                                    setConditionFilter(
-                                                        'ALL',
-                                                    );
-                                                }}
-                                                className="text-xs font-bold text-black/40 hover:text-black"
-                                            >
-                                                Reset Filter
-                                            </button>
-                                        </div>
-
-                                        <AssetTable
-                                            assets={filteredAssets}
-                                            onView={setSelected}
-                                            onEdit={openEdit}
-                                            onDelete={deleteAsset}
-                                        />
-                                    </>
+                                    <AssetTable
+                                        assets={filteredAssets}
+                                        onView={setSelected}
+                                        onEdit={openEdit}
+                                        onDelete={deleteAsset}
+                                    />
                                 )}
                             </div>
                         </div>
@@ -866,31 +1061,41 @@ export default function Dashboard() {
                         >
                             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                                 {types.map((type) => {
-                                    const count = assets.filter(
-                                        (item) =>
-                                            item.jenis_barang === type,
-                                    ).length;
+                                    const count =
+                                        assets.filter(
+                                            (item) =>
+                                                item.jenis_barang ===
+                                                type,
+                                        ).length;
 
                                     return (
                                         <div
                                             key={type}
-                                            className="rounded-[24px] bg-white p-5 shadow-sm"
+                                            className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
                                         >
-                                            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#b7f34a]">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
                                                 <Icon
                                                     name="box"
                                                     size={20}
                                                 />
                                             </div>
+
                                             <h3 className="mt-5 font-black">
                                                 {type}
                                             </h3>
+
                                             <p className="mt-1 text-sm text-black/40">
                                                 {count} aset
                                             </p>
                                         </div>
                                     );
                                 })}
+
+                                {!types.length && (
+                                    <div className="sm:col-span-2 xl:col-span-4">
+                                        <EmptyState />
+                                    </div>
+                                )}
                             </div>
                         </SimplePage>
                     )}
@@ -903,26 +1108,41 @@ export default function Dashboard() {
                             icon="location"
                         >
                             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {locationCounts.map(([location, count]) => (
-                                    <div
-                                        key={location}
-                                        className="rounded-[26px] bg-white p-5 shadow-sm"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#c7f9e9]">
-                                                <Icon name="location" />
-                                            </div>
-                                            <div>
-                                                <h3 className="font-black">
-                                                    {location}
-                                                </h3>
-                                                <p className="text-sm text-black/40">
-                                                    {count} aset
-                                                </p>
+                                {locationCounts.map(
+                                    ([location, count]) => (
+                                        <div
+                                            key={location}
+                                            className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
+                                                    <Icon
+                                                        name="location"
+                                                        size={21}
+                                                    />
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    <h3 className="truncate font-black">
+                                                        {
+                                                            location
+                                                        }
+                                                    </h3>
+
+                                                    <p className="mt-1 text-sm text-black/40">
+                                                        {count} aset
+                                                    </p>
+                                                </div>
                                             </div>
                                         </div>
+                                    ),
+                                )}
+
+                                {!locationCounts.length && (
+                                    <div className="md:col-span-2 xl:col-span-3">
+                                        <EmptyState />
                                     </div>
-                                ))}
+                                )}
                             </div>
                         </SimplePage>
                     )}
@@ -936,30 +1156,40 @@ export default function Dashboard() {
                         >
                             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                                 {users.map((user) => {
-                                    const count = assets.filter(
-                                        (item) =>
-                                            item.pengguna === user,
-                                    ).length;
+                                    const count =
+                                        assets.filter(
+                                            (item) =>
+                                                item.pengguna ===
+                                                user,
+                                        ).length;
 
                                     return (
                                         <div
                                             key={user}
-                                            className="rounded-[24px] bg-white p-5 shadow-sm"
+                                            className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
                                         >
-                                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#e8d9ff] font-black">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E6DEF8] font-black">
                                                 {user
                                                     .charAt(0)
                                                     .toUpperCase()}
                                             </div>
-                                            <h3 className="mt-4 font-black">
+
+                                            <h3 className="mt-4 truncate font-black">
                                                 {user}
                                             </h3>
+
                                             <p className="mt-1 text-sm text-black/40">
                                                 {count} aset
                                             </p>
                                         </div>
                                     );
                                 })}
+
+                                {!users.length && (
+                                    <div className="sm:col-span-2 xl:col-span-4">
+                                        <EmptyState />
+                                    </div>
+                                )}
                             </div>
                         </SimplePage>
                     )}
@@ -971,21 +1201,34 @@ export default function Dashboard() {
                             description="Daftar aset yang membutuhkan perhatian atau perbaikan."
                             icon="maintenance"
                         >
-                            <div className="rounded-[28px] bg-white p-5 shadow-sm sm:p-6">
-                                <div className="mb-5 rounded-2xl bg-[#ffe58a] p-4">
-                                    <div className="text-sm font-black">
-                                        {attentionCount} aset perlu
-                                        perhatian
+                            <div className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
+                                <div className="mb-6 flex items-center gap-4 rounded-2xl bg-[#FFE8C7] p-4">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8A5315]">
+                                        <Icon
+                                            name="alert"
+                                            size={18}
+                                        />
                                     </div>
-                                    <div className="mt-1 text-xs text-black/50">
-                                        Data berdasarkan kolom kondisi pada
-                                        inventaris.
+
+                                    <div>
+                                        <div className="text-sm font-black">
+                                            {attentionCount} aset
+                                            perlu perhatian
+                                        </div>
+
+                                        <div className="mt-1 text-xs text-black/45">
+                                            Berdasarkan kolom
+                                            kondisi inventaris.
+                                        </div>
                                     </div>
                                 </div>
 
                                 <AssetTable
                                     assets={assets.filter(
-                                        (item) => !isGood(item.kondisi),
+                                        (item) =>
+                                            !isGood(
+                                                item.kondisi,
+                                            ),
                                     )}
                                     onView={setSelected}
                                     onEdit={openEdit}
@@ -1007,55 +1250,68 @@ export default function Dashboard() {
                                     title="Total Aset"
                                     value={assets.length}
                                     subtitle="Seluruh inventaris"
-                                    className="bg-[#b7f34a]"
+                                    className="bg-[#C6EBD9]"
                                 />
+
                                 <ReportCard
                                     title="Kondisi Baik"
                                     value={goodCount}
-                                    subtitle={`${assets.length ? Math.round(
-                                        (goodCount / assets.length) * 100,
-                                    ) : 0}% dari total aset`}
-                                    className="bg-[#c7f9e9]"
+                                    subtitle={`${goodPercentage}% dari total aset`}
+                                    className="bg-[#FFFDF7]"
                                 />
+
                                 <ReportCard
                                     title="Perlu Perhatian"
                                     value={attentionCount}
                                     subtitle="Perlu dicek / diperbaiki"
-                                    className="bg-[#ffe58a]"
+                                    className="bg-[#FFE8C7]"
                                 />
                             </div>
 
-                            <div className="mt-6 rounded-[28px] bg-white p-6 shadow-sm">
+                            <div className="mt-6 rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-6">
                                 <h3 className="font-black">
                                     Ringkasan per Lokasi
                                 </h3>
 
-                                <div className="mt-5 space-y-4">
+                                <div className="mt-6 space-y-5">
                                     {locationCounts.map(
-                                        ([location, count]) => (
-                                            <div key={location}>
-                                                <div className="mb-2 flex justify-between text-sm">
+                                        ([
+                                            location,
+                                            count,
+                                        ]) => (
+                                            <div
+                                                key={location}
+                                            >
+                                                <div className="mb-2 flex justify-between gap-4 text-sm">
                                                     <span className="font-semibold">
                                                         {location}
                                                     </span>
+
                                                     <span className="font-black">
                                                         {count}
                                                     </span>
                                                 </div>
-                                                <div className="h-3 overflow-hidden rounded-full bg-[#f0f0eb]">
+
+                                                <div className="h-2 overflow-hidden rounded-full bg-black/5">
                                                     <div
-                                                        className="h-full rounded-full bg-[#b7f34a]"
+                                                        className="h-full rounded-full bg-[#0F2018]"
                                                         style={{
                                                             width: `${
-                                                                (count /
-                                                                    assets.length) *
-                                                                100
+                                                                assets.length
+                                                                    ? (count /
+                                                                          assets.length) *
+                                                                      100
+                                                                    : 0
                                                             }%`,
                                                         }}
                                                     />
                                                 </div>
                                             </div>
                                         ),
+                                    )}
+
+                                    {!locationCounts.length && (
+                                        <EmptyState />
                                     )}
                                 </div>
                             </div>
@@ -1069,24 +1325,33 @@ export default function Dashboard() {
                             description="Informasi konfigurasi aplikasi."
                             icon="settings"
                         >
-                            <div className="max-w-2xl rounded-[28px] bg-white p-6 shadow-sm">
-                                <div className="space-y-4">
+                            <div className="max-w-2xl rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
+                                <div className="space-y-3">
                                     <SettingRow
                                         label="Nama Perusahaan"
                                         value="PT. Triata Mulia Indonesia"
                                     />
+
                                     <SettingRow
                                         label="Database"
                                         value="PostgreSQL"
                                     />
+
                                     <SettingRow
                                         label="Backend"
                                         value="Laravel Go"
                                     />
+
+                                    <SettingRow
+                                        label="Frontend"
+                                        value="React + Inertia"
+                                    />
+
                                     <SettingRow
                                         label="FigCraft"
                                         value="Connected"
                                     />
+
                                     <SettingRow
                                         label="Total Data"
                                         value={`${assets.length} aset`}
@@ -1098,7 +1363,7 @@ export default function Dashboard() {
                 </div>
             </main>
 
-            {/* DETAIL */}
+            {/* DETAIL MODAL */}
             {selected && (
                 <Modal
                     title="Detail Aset"
@@ -1109,18 +1374,22 @@ export default function Dashboard() {
                             label="Nomor Aset"
                             value={selected.nomor_aset}
                         />
+
                         <Detail
                             label="Jenis Barang"
                             value={selected.jenis_barang}
                         />
+
                         <Detail
                             label="Lokasi"
                             value={selected.tempat}
                         />
+
                         <Detail
                             label="Pengguna"
                             value={selected.pengguna}
                         />
+
                         <div className="sm:col-span-2">
                             <Detail
                                 label="Kondisi"
@@ -1129,30 +1398,44 @@ export default function Dashboard() {
                         </div>
                     </div>
 
-                    <div className="mt-6 flex gap-3">
+                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                         <button
-                            onClick={() => openEdit(selected)}
-                            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#b7f34a] px-5 py-3 text-sm font-bold"
+                            type="button"
+                            onClick={() =>
+                                openEdit(selected)
+                            }
+                            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white"
                         >
-                            <Icon name="edit" size={16} />
+                            <Icon
+                                name="edit"
+                                size={16}
+                            />
                             Edit
                         </button>
 
                         <button
-                            onClick={() => deleteAsset(selected)}
-                            className="flex items-center justify-center gap-2 rounded-full bg-[#ffe0e0] px-5 py-3 text-sm font-bold text-[#9b2020]"
+                            type="button"
+                            onClick={() =>
+                                deleteAsset(selected)
+                            }
+                            className="flex items-center justify-center gap-2 rounded-xl bg-[#FFE1E1] px-5 py-3 text-sm font-bold text-[#9B3030]"
                         >
-                            <Icon name="trash" size={16} />
+                            <Icon
+                                name="trash"
+                                size={16}
+                            />
                             Hapus
                         </button>
                     </div>
                 </Modal>
             )}
 
-            {/* ADD / EDIT */}
+            {/* ADD / EDIT MODAL */}
             {showForm && (
                 <Modal
-                    title={editing ? 'Edit Aset' : 'Tambah Aset'}
+                    title={
+                        editing ? 'Edit Aset' : 'Tambah Aset'
+                    }
                     onClose={() => setShowForm(false)}
                 >
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -1208,32 +1491,39 @@ export default function Dashboard() {
                             <label className="mb-2 block text-xs font-bold text-black/55">
                                 Kondisi
                             </label>
+
                             <input
                                 value={form.kondisi}
-                                onChange={(e) =>
+                                onChange={(event) =>
                                     setForm({
                                         ...form,
-                                        kondisi: e.target.value,
+                                        kondisi:
+                                            event.target
+                                                .value,
                                     })
                                 }
-                                className="w-full rounded-2xl bg-[#f5f5f0] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#b7f34a]"
+                                className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm outline-none focus:border-[#0F2018]"
                                 placeholder="BAIK / LEMOT / RUSAK / ..."
                             />
                         </div>
                     </div>
 
-                    <div className="mt-6 flex justify-end gap-3">
+                    <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <button
-                            onClick={() => setShowForm(false)}
-                            className="rounded-full bg-[#f1f1ec] px-5 py-3 text-sm font-bold"
+                            type="button"
+                            onClick={() =>
+                                setShowForm(false)
+                            }
+                            className="rounded-xl border border-[#C3C8C2] bg-white px-5 py-3 text-sm font-bold"
                         >
                             Batal
                         </button>
 
                         <button
+                            type="button"
                             disabled={saving}
                             onClick={saveAsset}
-                            className="rounded-full bg-[#b7f34a] px-6 py-3 text-sm font-bold disabled:opacity-50"
+                            className="rounded-xl bg-[#0F2018] px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
                         >
                             {saving
                                 ? 'Menyimpan...'
@@ -1248,105 +1538,91 @@ export default function Dashboard() {
     );
 }
 
-function AssetTable({
-    assets,
-    onView,
-    onEdit,
-    onDelete,
+function KpiCard({
+    label,
+    value,
+    description,
+    icon,
+    className,
 }: {
-    assets: Asset[];
-    onView: (asset: Asset) => void;
-    onEdit: (asset: Asset) => void;
-    onDelete: (asset: Asset) => void;
+    label: string;
+    value: number;
+    description: string;
+    icon: string;
+    className: string;
 }) {
-    if (!assets.length) {
-        return (
-            <div className="rounded-2xl bg-[#f7f7f3] py-16 text-center text-sm text-black/40">
-                Tidak ada data yang cocok.
-            </div>
-        );
-    }
-
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] border-collapse">
-                <thead>
-                    <tr className="border-b border-black/5 text-left text-[10px] font-black uppercase tracking-[0.12em] text-black/35">
-                        <th className="px-3 py-3">Nomor Aset</th>
-                        <th className="px-3 py-3">Jenis Barang</th>
-                        <th className="px-3 py-3">Lokasi</th>
-                        <th className="px-3 py-3">Pengguna</th>
-                        <th className="px-3 py-3">Kondisi</th>
-                        <th className="px-3 py-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
+        <div
+            className={`rounded-[24px] border border-[#C3C8C2] p-5 ${className}`}
+        >
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <p className="text-xs font-bold text-black/45">
+                        {label}
+                    </p>
 
-                <tbody>
-                    {assets.map((asset) => (
-                        <tr
-                            key={asset.id}
-                            className="border-b border-black/5 last:border-0 hover:bg-[#fafaf6]"
-                        >
-                            <td className="px-3 py-3.5 text-sm font-bold">
-                                {asset.nomor_aset || '-'}
-                            </td>
+                    <p className="mt-3 text-4xl font-black tracking-tight">
+                        {value}
+                    </p>
+                </div>
 
-                            <td className="px-3 py-3.5 text-sm">
-                                {asset.jenis_barang}
-                            </td>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/75">
+                    <Icon name={icon} size={18} />
+                </div>
+            </div>
 
-                            <td className="px-3 py-3.5 text-sm text-black/55">
-                                {asset.tempat || '-'}
-                            </td>
+            <p className="mt-4 text-[11px] font-semibold text-black/40">
+                {description}
+            </p>
+        </div>
+    );
+}
 
-                            <td className="px-3 py-3.5 text-sm text-black/55">
-                                {asset.pengguna || '-'}
-                            </td>
+function DistributionCard({
+    title,
+    description,
+    children,
+}: {
+    title: string;
+    description: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
+            <div className="mb-5">
+                <h3 className="font-black">{title}</h3>
+                <p className="mt-1 text-xs text-black/40">
+                    {description}
+                </p>
+            </div>
 
-                            <td className="px-3 py-3.5">
-                                <span
-                                    className={`inline-flex max-w-[230px] rounded-full px-3 py-1 text-[10px] font-black uppercase ${conditionClass(
-                                        asset.kondisi,
-                                    )}`}
-                                    title={asset.kondisi}
-                                >
-                                    <span className="truncate">
-                                        {asset.kondisi || '-'}
-                                    </span>
-                                </span>
-                            </td>
+            <div className="space-y-3">{children}</div>
+        </section>
+    );
+}
 
-                            <td className="px-3 py-3.5">
-                                <div className="flex justify-end gap-1">
-                                    <button
-                                        onClick={() => onView(asset)}
-                                        className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-[#e9f8f2]"
-                                        title="Detail"
-                                    >
-                                        <Icon name="eye" size={15} />
-                                    </button>
+function PageHeader({
+    title,
+    description,
+    action,
+}: {
+    title: string;
+    description: string;
+    action?: React.ReactNode;
+}) {
+    return (
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                    {title}
+                </h2>
 
-                                    <button
-                                        onClick={() => onEdit(asset)}
-                                        className="flex h-8 w-8 items-center justify-center rounded-xl hover:bg-[#f0f5d9]"
-                                        title="Edit"
-                                    >
-                                        <Icon name="edit" size={15} />
-                                    </button>
+                <p className="mt-1 text-sm text-black/45">
+                    {description}
+                </p>
+            </div>
 
-                                    <button
-                                        onClick={() => onDelete(asset)}
-                                        className="flex h-8 w-8 items-center justify-center rounded-xl text-[#a73535] hover:bg-[#ffe8e8]"
-                                        title="Hapus"
-                                    >
-                                        <Icon name="trash" size={15} />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            {action}
         </div>
     );
 }
@@ -1364,20 +1640,12 @@ function SimplePage({
 }) {
     return (
         <div>
-            <div className="mb-6 flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-[#b7f34a]">
-                    <Icon name={icon} size={24} />
-                </div>
+            <PageHeader
+                title={title}
+                description={description}
+            />
 
-                <div>
-                    <h2 className="text-2xl font-black">{title}</h2>
-                    <p className="mt-1 text-sm text-black/45">
-                        {description}
-                    </p>
-                </div>
-            </div>
-
-            {children}
+            <div className="mt-6">{children}</div>
         </div>
     );
 }
@@ -1394,10 +1662,18 @@ function ReportCard({
     className: string;
 }) {
     return (
-        <div className={`rounded-[26px] p-6 ${className}`}>
-            <p className="text-xs font-bold opacity-60">{title}</p>
-            <p className="mt-3 text-4xl font-black">{value}</p>
-            <p className="mt-2 text-xs font-semibold opacity-55">
+        <div
+            className={`rounded-[24px] border border-[#C3C8C2] p-6 ${className}`}
+        >
+            <p className="text-xs font-bold text-black/50">
+                {title}
+            </p>
+
+            <p className="mt-3 text-4xl font-black">
+                {value}
+            </p>
+
+            <p className="mt-2 text-xs font-semibold text-black/40">
                 {subtitle}
             </p>
         </div>
@@ -1412,11 +1688,12 @@ function SettingRow({
     value: string;
 }) {
     return (
-        <div className="flex items-center justify-between gap-5 rounded-2xl bg-[#f7f7f3] px-4 py-4">
-            <span className="text-sm font-semibold text-black/50">
+        <div className="flex flex-col gap-2 rounded-xl bg-[#F4F7F0] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm font-semibold text-black/45">
                 {label}
             </span>
-            <span className="text-right text-sm font-black">
+
+            <span className="text-sm font-black">
                 {value}
             </span>
         </div>
@@ -1431,10 +1708,11 @@ function Detail({
     value: string;
 }) {
     return (
-        <div className="rounded-2xl bg-[#f7f7f3] p-4">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-black/35">
+        <div className="rounded-xl bg-[#F4F7F0] p-4">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">
                 {label}
             </div>
+
             <div className="mt-2 text-sm font-bold">
                 {value || '-'}
             </div>
@@ -1458,14 +1736,188 @@ function Field({
             <label className="mb-2 block text-xs font-bold text-black/55">
                 {label}
             </label>
+
             <input
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
+                onChange={(event) =>
+                    onChange(event.target.value)
+                }
                 placeholder={placeholder}
-                className="w-full rounded-2xl bg-[#f5f5f0] px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#b7f34a]"
+                className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm outline-none transition placeholder:text-black/25 focus:border-[#0F2018]"
             />
         </div>
     );
 }
 
+function LoadingState() {
+    return (
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F4F7F0] py-16">
+            <div className="h-7 w-7 animate-spin rounded-full border-2 border-black/10 border-t-[#0F2018]" />
+            <p className="mt-3 text-xs font-semibold text-black/40">
+                Memuat data inventaris...
+            </p>
+        </div>
+    );
+}
 
+function EmptyState() {
+    return (
+        <div className="rounded-2xl bg-[#F4F7F0] py-12 text-center">
+            <p className="text-sm font-bold text-black/45">
+                Belum ada data.
+            </p>
+        </div>
+    );
+}
+
+function AssetTable({
+    assets,
+    onView,
+    onEdit,
+    onDelete,
+}: {
+    assets: Asset[];
+    onView: (asset: Asset) => void;
+    onEdit: (asset: Asset) => void;
+    onDelete: (asset: Asset) => void;
+}) {
+    if (!assets.length) {
+        return <EmptyState />;
+    }
+
+    return (
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] border-collapse">
+                <thead>
+                    <tr className="border-b border-[#C3C8C2] text-left text-[10px] font-black uppercase tracking-[0.12em] text-black/35">
+                        <th className="px-3 py-3">
+                            Nomor Aset
+                        </th>
+                        <th className="px-3 py-3">
+                            Jenis Barang
+                        </th>
+                        <th className="px-3 py-3">
+                            Lokasi
+                        </th>
+                        <th className="px-3 py-3">
+                            Pengguna
+                        </th>
+                        <th className="px-3 py-3">
+                            Kondisi
+                        </th>
+                        <th className="px-3 py-3 text-right">
+                            Aksi
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {assets.map((asset) => (
+                        <tr
+                            key={asset.id}
+                            className="border-b border-[#C3C8C2]/60 last:border-0 hover:bg-[#F7F9F4]"
+                        >
+                            <td className="px-3 py-4 text-sm font-black">
+                                {asset.nomor_aset || '-'}
+                            </td>
+
+                            <td className="px-3 py-4 text-sm font-semibold">
+                                {asset.jenis_barang}
+                            </td>
+
+                            <td className="px-3 py-4 text-sm text-black/50">
+                                {asset.tempat || '-'}
+                            </td>
+
+                            <td className="px-3 py-4 text-sm text-black/50">
+                                {asset.pengguna || '-'}
+                            </td>
+
+                            <td className="px-3 py-4">
+                                <span
+                                    className={`inline-flex max-w-[230px] rounded-full px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.04em] ${conditionClass(
+                                        asset.kondisi,
+                                    )}`}
+                                    title={asset.kondisi}
+                                >
+                                    <span className="truncate">
+                                        {asset.kondisi ||
+                                            '-'}
+                                    </span>
+                                </span>
+                            </td>
+
+                            <td className="px-3 py-4">
+                                <div className="flex justify-end gap-1">
+                                    <ActionButton
+                                        title="Detail"
+                                        onClick={() =>
+                                            onView(asset)
+                                        }
+                                    >
+                                        <Icon
+                                            name="eye"
+                                            size={15}
+                                        />
+                                    </ActionButton>
+
+                                    <ActionButton
+                                        title="Edit"
+                                        onClick={() =>
+                                            onEdit(asset)
+                                        }
+                                    >
+                                        <Icon
+                                            name="edit"
+                                            size={15}
+                                        />
+                                    </ActionButton>
+
+                                    <ActionButton
+                                        title="Hapus"
+                                        danger
+                                        onClick={() =>
+                                            onDelete(asset)
+                                        }
+                                    >
+                                        <Icon
+                                            name="trash"
+                                            size={15}
+                                        />
+                                    </ActionButton>
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function ActionButton({
+    children,
+    title,
+    onClick,
+    danger = false,
+}: {
+    children: React.ReactNode;
+    title: string;
+    onClick: () => void;
+    danger?: boolean;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            title={title}
+            className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                danger
+                    ? 'text-[#A73535] hover:bg-[#FFE8E8]'
+                    : 'text-black/45 hover:bg-[#EEF5E9] hover:text-[#0F2018]'
+            }`}
+        >
+            {children}
+        </button>
+    );
+}
