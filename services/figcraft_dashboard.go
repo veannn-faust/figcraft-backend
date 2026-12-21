@@ -836,7 +836,6 @@ func (b *FigCraftDashboardBuilder) Update(
 		}
 	}
 
-	// Ambil dashboard existing.
 	raw, err := b.Client.GetNode(ctx, dashboardID)
 	if err != nil {
 		return err
@@ -858,7 +857,6 @@ func (b *FigCraftDashboardBuilder) Update(
 		return fmt.Errorf("dashboard %d tidak ditemukan", dashboardID)
 	}
 
-	// Helper mencari child berdasarkan nama.
 	findChild := func(name string) int64 {
 		for _, child := range dashboard.Children {
 			if child.Name == name {
@@ -868,7 +866,10 @@ func (b *FigCraftDashboardBuilder) Update(
 		return 0
 	}
 
-	// Update KPI.
+	// =========================================================
+	// KPI
+	// =========================================================
+
 	kpi := []struct {
 		cardName string
 		value    string
@@ -902,25 +903,27 @@ func (b *FigCraftDashboardBuilder) Update(
 		}
 
 		for _, child := range card.Children {
-			if child.Name == "Card Value" {
-				_, err = b.Client.SetNode(ctx, map[string]any{
-					"id":         child.ID,
-					"characters": item.value,
-				})
-				if err != nil {
-					return err
-				}
+			if child.Name != "Card Value" {
+				continue
+			}
+
+			if _, err := b.Client.SetNode(ctx, map[string]any{
+				"id":         child.ID,
+				"characters": item.value,
+			}); err != nil {
+				return err
 			}
 		}
 	}
 
-	// Update overview cards.
+	// =========================================================
+	// OVERVIEW
+	// =========================================================
+
 	overviewTypes := topAssetTypes(typeCount, 4)
 
 	for _, itemType := range overviewTypes {
-		cardName := itemType + " Card"
-
-		cardID := findChild(cardName)
+		cardID := findChild(itemType + " Card")
 		if cardID == 0 {
 			continue
 		}
@@ -932,9 +935,8 @@ func (b *FigCraftDashboardBuilder) Update(
 
 		var card struct {
 			Children []struct {
-				ID    int64   `json:"id"`
-				Name  string  `json:"name"`
-				Width float64 `json:"width"`
+				ID   int64  `json:"id"`
+				Name string `json:"name"`
 			} `json:"children"`
 		}
 
@@ -950,35 +952,48 @@ func (b *FigCraftDashboardBuilder) Update(
 		}
 
 		progressWidth := 220.0 * percent / 100.0
+		if progressWidth < 0 {
+			progressWidth = 0
+		}
+		if progressWidth > 220 {
+			progressWidth = 220
+		}
 
 		for _, child := range card.Children {
+			var update map[string]any
+
 			switch child.Name {
 			case "Overview Title":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				update = map[string]any{
 					"id":         child.ID,
 					"characters": itemType,
-				})
+				}
 
 			case "Overview Value":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				update = map[string]any{
 					"id":         child.ID,
 					"characters": fmt.Sprintf("%d aset", count),
-				})
+				}
 
 			case "Progress":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				update = map[string]any{
 					"id":    child.ID,
 					"width": progressWidth,
-				})
+				}
 			}
 
-			if err != nil {
-				return err
+			if update != nil {
+				if _, err := b.Client.SetNode(ctx, update); err != nil {
+					return err
+				}
 			}
 		}
 	}
 
-	// Update 5 baris inventaris.
+	// =========================================================
+	// INVENTORY ROWS
+	// =========================================================
+
 	rowIDs := make([]int64, 0, 5)
 
 	for _, child := range dashboard.Children {
@@ -1014,26 +1029,41 @@ func (b *FigCraftDashboardBuilder) Update(
 		for _, child := range row.Children {
 			switch child.Name {
 			case "Nomor Aset":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				if _, err := b.Client.SetNode(ctx, map[string]any{
 					"id":         child.ID,
 					"characters": item.NomorAset,
-				})
+				}); err != nil {
+					return err
+				}
 
 			case "Jenis Barang":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				if _, err := b.Client.SetNode(ctx, map[string]any{
 					"id":         child.ID,
 					"characters": item.JenisBarang,
-				})
+				}); err != nil {
+					return err
+				}
 
 			case "Lokasi":
-				_, err = b.Client.SetNode(ctx, map[string]any{
+				if _, err := b.Client.SetNode(ctx, map[string]any{
 					"id":         child.ID,
 					"characters": item.Tempat,
-				})
+				}); err != nil {
+					return err
+				}
 
 			case "Condition Badge":
-				badgeRaw, badgeErr := b.Client.GetNode(ctx, child.ID)
-				if badgeErr != nil {
+				// Update warna badge.
+				if _, err := b.Client.SetNode(ctx, map[string]any{
+					"id":   child.ID,
+					"fill": assetConditionColor(item.Kondisi),
+				}); err != nil {
+					return err
+				}
+
+				// Update label di dalam badge.
+				badgeRaw, err := b.Client.GetNode(ctx, child.ID)
+				if err != nil {
 					continue
 				}
 
@@ -1044,22 +1074,76 @@ func (b *FigCraftDashboardBuilder) Update(
 					} `json:"children"`
 				}
 
-				if json.Unmarshal(badgeRaw, &badge) != nil {
+				if err := json.Unmarshal(badgeRaw, &badge); err != nil {
 					continue
 				}
 
 				for _, badgeChild := range badge.Children {
-					if badgeChild.Name == "Condition Label" {
-						_, err = b.Client.SetNode(ctx, map[string]any{
-							"id":         badgeChild.ID,
-							"characters": item.Kondisi,
-						})
+					if badgeChild.Name != "Condition Label" {
+						continue
+					}
+
+					if _, err := b.Client.SetNode(ctx, map[string]any{
+						"id":         badgeChild.ID,
+						"characters": item.Kondisi,
+					}); err != nil {
+						return err
 					}
 				}
 			}
+		}
+	}
 
-			if err != nil {
-				return err
+	// =========================================================
+	// BERSIHKAN ROW YANG TIDAK TERPAKAI
+	// =========================================================
+
+	for i := limit; i < len(rowIDs); i++ {
+		rowRaw, err := b.Client.GetNode(ctx, rowIDs[i])
+		if err != nil {
+			continue
+		}
+
+		var row struct {
+			Children []struct {
+				ID   int64  `json:"id"`
+				Name string `json:"name"`
+			} `json:"children"`
+		}
+
+		if err := json.Unmarshal(rowRaw, &row); err != nil {
+			continue
+		}
+
+		for _, child := range row.Children {
+			var value string
+
+			switch child.Name {
+			case "Nomor Aset", "Jenis Barang", "Lokasi":
+				value = "-"
+			case "Condition Label":
+				value = "-"
+			}
+
+			if value != "" {
+				if _, err := b.Client.SetNode(ctx, map[string]any{
+					"id":         child.ID,
+					"characters": value,
+				}); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Badge kosong dibuat netral.
+		for _, child := range row.Children {
+			if child.Name == "Condition Badge" {
+				if _, err := b.Client.SetNode(ctx, map[string]any{
+					"id":   child.ID,
+					"fill": "#E8E8E8",
+				}); err != nil {
+					return err
+				}
 			}
 		}
 	}
