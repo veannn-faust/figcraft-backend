@@ -428,15 +428,45 @@ func figcraftDashboardRefresh(r *web.Request) *web.Response {
 		services.From(r).FigCraft,
 	)
 
+	dashboardID := services.LoadFigCraftDashboardID()
+
+	if dashboardID > 0 {
+		if err := builder.Update(r, dashboardID, items); err == nil {
+			return web.JSON(map[string]any{
+				"ok":      true,
+				"message": "dashboard refreshed",
+				"count":   len(items),
+				"dashboard": map[string]any{
+					"id": dashboardID,
+				},
+			})
+		}
+	}
+
 	result, err := builder.Create(r, params, items)
 	if err != nil {
 		return web.Fail(err)
 	}
 
+	var created struct {
+		ID int64 `json:"id"`
+	}
+
+	if err := json.Unmarshal(result, &created); err != nil {
+		return web.Fail(err)
+	}
+
+	if created.ID > 0 {
+		if err := services.SaveFigCraftDashboardID(created.ID); err != nil {
+			return web.Fail(err)
+		}
+	}
+
 	return web.JSON(map[string]any{
-		"ok":     true,
-		"count":  len(items),
-		"result": result,
+		"ok":      true,
+		"message": "dashboard created",
+		"count":   len(items),
+		"result":  result,
 	})
 }
 
