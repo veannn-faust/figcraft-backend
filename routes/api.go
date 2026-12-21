@@ -1,12 +1,14 @@
 package routes
 
 import (
+	"app/jobs"
 	"app/services"
 	"encoding/json"
 	"fmt"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
+	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
@@ -502,23 +504,13 @@ func figcraftDashboardSync(r *web.Request) *web.Response {
 	})
 }
 
-func syncFigCraftDashboard(r *web.Request) error {
-	items, err := services.From(r).Assets.All(r)
-	if err != nil {
-		return err
-	}
-
-	builder := services.NewFigCraftDashboardBuilder(
-		services.From(r).FigCraft,
+func dispatchFigCraftDashboardSync(r *web.Request) bool {
+	_, err := queue.OnQueue("figcraft").Dispatch(
+		r,
+		jobs.SyncFigCraftDashboard{},
 	)
 
-	dashboardID := services.LoadFigCraftDashboardID()
-
-	if dashboardID == 0 {
-		return fmt.Errorf("figcraft dashboard id belum tersedia")
-	}
-
-	return builder.Update(r, dashboardID, items)
+	return err == nil
 }
 
 func figcraftDashboardHeader(r *web.Request) *web.Response {
@@ -589,6 +581,10 @@ func inventoryIndex(r *web.Request) *web.Response {
 	})
 }
 
+func syncQueued() bool {
+	return true
+}
+
 func inventoryStore(r *web.Request) *web.Response {
 	input, err := r.Bind[InventoryRequest]()
 	if err != nil {
@@ -610,9 +606,12 @@ func inventoryStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	syncQueued := dispatchFigCraftDashboardSync(r)
+
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -642,9 +641,12 @@ func inventoryUpdate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	syncQueued := dispatchFigCraftDashboardSync(r)
+
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -668,9 +670,12 @@ func inventoryStockIn(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	syncQueued := dispatchFigCraftDashboardSync(r)
+
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -685,9 +690,12 @@ func inventoryDestroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	syncQueued := dispatchFigCraftDashboardSync(r)
+
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -732,11 +740,12 @@ func assetsStore(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_ = syncFigCraftDashboard(r)
+	syncQueued := dispatchFigCraftDashboardSync(r)
 
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -766,11 +775,12 @@ func assetsUpdate(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_ = syncFigCraftDashboard(r)
+	syncQueued := dispatchFigCraftDashboardSync(r)
 
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
 
@@ -785,10 +795,11 @@ func assetsDestroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_ = syncFigCraftDashboard(r)
+	syncQueued := dispatchFigCraftDashboardSync(r)
 
 	return web.JSON(map[string]any{
-		"ok":   true,
-		"item": item,
+		"ok":                   true,
+		"item":                 item,
+		"figcraft_sync_queued": syncQueued,
 	})
 }
