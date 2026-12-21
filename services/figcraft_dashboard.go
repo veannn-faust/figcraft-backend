@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type FigCraftDashboardParams struct {
@@ -864,6 +865,19 @@ func (b *FigCraftDashboardBuilder) Update(
 			}
 		}
 		return 0
+	}
+
+	// =========================================================
+	// LAST SYNC
+	// =========================================================
+
+	if subtitleID := findChild("Dashboard Subtitle"); subtitleID != 0 {
+		if _, err := b.Client.SetNode(ctx, map[string]any{
+			"id":         subtitleID,
+			"characters": fmt.Sprintf("Asset & Inventory Management â€¢ Last sync %s", time.Now().Format("15:04:05")),
+		}); err != nil {
+			return err
+		}
 	}
 
 	// =========================================================
