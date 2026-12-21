@@ -435,6 +435,7 @@ func figcraftDashboardRefresh(r *web.Request) *web.Response {
 			return web.JSON(map[string]any{
 				"ok":      true,
 				"message": "dashboard refreshed",
+				"status":  "updated",
 				"count":   len(items),
 				"dashboard": map[string]any{
 					"id": dashboardID,
@@ -456,17 +457,23 @@ func figcraftDashboardRefresh(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if created.ID > 0 {
-		if err := services.SaveFigCraftDashboardID(created.ID); err != nil {
-			return web.Fail(err)
-		}
+	if created.ID <= 0 {
+		return web.Fail(fmt.Errorf("FigCraft dashboard created but ID tidak ditemukan"))
+	}
+
+	if err := services.SaveFigCraftDashboardID(created.ID); err != nil {
+		return web.Fail(err)
 	}
 
 	return web.JSON(map[string]any{
 		"ok":      true,
-		"message": "dashboard created",
+		"message": "dashboard recreated",
+		"status":  "recreated",
 		"count":   len(items),
-		"result":  result,
+		"dashboard": map[string]any{
+			"id": created.ID,
+		},
+		"result": result,
 	})
 }
 
