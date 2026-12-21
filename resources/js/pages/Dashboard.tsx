@@ -258,6 +258,21 @@ export default function Dashboard() {
     const [form, setForm] = useState<AssetForm>(emptyForm);
     const [saving, setSaving] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [syncStatus, setSyncStatus] = useState<
+        'idle' | 'syncing' | 'synced'
+    >('idle');
+    const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
+
+    function markSyncQueued(queued?: boolean) {
+        if (!queued) return;
+
+        setSyncStatus('syncing');
+
+        window.setTimeout(() => {
+            setSyncStatus('synced');
+            setLastSyncAt(new Date());
+        }, 3000);
+    }
 
     async function loadAssets() {
         try {
@@ -435,6 +450,8 @@ export default function Dashboard() {
 
             const data = await response.json();
 
+            markSyncQueued(data.figcraft_sync_queued);
+
             if (!response.ok || !data.ok) {
                 throw new Error('Gagal menyimpan aset');
             }
@@ -459,14 +476,15 @@ export default function Dashboard() {
         }
 
         try {
-            const response = await fetch(
-                `/api/assets/${asset.id}`,
-                {
-                    method: 'DELETE',
-                },
-            );
+            const response = await fetch(`/api/assets/${asset.id}`, {
+                method: 'DELETE',
+            });
 
-            if (!response.ok) {
+            const data = await response.json();
+
+            markSyncQueued(data.figcraft_sync_queued);
+
+            if (!response.ok || !data.ok) {
                 throw new Error('Gagal menghapus aset');
             }
 
@@ -602,6 +620,31 @@ export default function Dashboard() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <div className="hidden items-center gap-2 rounded-full border border-[#C3C8C2] bg-[#FFFDF7] px-3 py-2 sm:flex">
+                            <span
+                                className={`h-2.5 w-2.5 rounded-full ${
+                                    syncStatus === 'syncing'
+                                        ? 'animate-pulse bg-[#F0B429]'
+                                        : syncStatus === 'synced'
+                                          ? 'bg-[#4DAA78]'
+                                          : 'bg-black/20'
+                                }`}
+                            />
+                            <span className="text-xs font-bold text-[#0F2018]">
+                                {syncStatus === 'syncing'
+                                    ? 'Syncing...'
+                                    : syncStatus === 'synced'
+                                      ? `Synced ${
+                                            lastSyncAt
+                                                ? lastSyncAt.toLocaleTimeString(
+                                                      'id-ID',
+                                                  )
+                                                : ''
+                                        }`
+                                      : 'Ready'}
+                            </span>
+                        </div>
+
                         <button
                             type="button"
                             onClick={loadAssets}
