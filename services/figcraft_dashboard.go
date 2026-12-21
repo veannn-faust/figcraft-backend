@@ -880,6 +880,13 @@ func (b *FigCraftDashboardBuilder) Update(
 		{"Lokasi Card", formatNumber(int64(len(locations)))},
 	}
 
+	type dashboardCard struct {
+		Children []struct {
+			ID   int64  `json:"id"`
+			Name string `json:"name"`
+		} `json:"children"`
+	}
+
 	for _, item := range kpi {
 		cardID := findChild(item.cardName)
 		if cardID == 0 {
@@ -891,13 +898,7 @@ func (b *FigCraftDashboardBuilder) Update(
 			continue
 		}
 
-		var card struct {
-			Children []struct {
-				ID   int64  `json:"id"`
-				Name string `json:"name"`
-			} `json:"children"`
-		}
-
+		var card dashboardCard
 		if err := json.Unmarshal(cardRaw, &card); err != nil {
 			continue
 		}
@@ -922,8 +923,18 @@ func (b *FigCraftDashboardBuilder) Update(
 
 	overviewTypes := topAssetTypes(typeCount, 4)
 
-	for _, itemType := range overviewTypes {
-		cardID := findChild(itemType + " Card")
+	// Empat card overview yang sudah dibuat saat dashboard pertama kali dibuat.
+	// Nama card sengaja dipertahankan sebagai slot agar bisa diisi ulang
+	// dengan kategori apa pun yang sedang menjadi top 4.
+	overviewCardNames := []string{
+		"LAPTOP Card",
+		"PRINTER Card",
+		"KOMPUTER Card",
+		"TELEPON MANASONIK Card",
+	}
+
+	for i, cardName := range overviewCardNames {
+		cardID := findChild(cardName)
 		if cardID == 0 {
 			continue
 		}
@@ -933,30 +944,25 @@ func (b *FigCraftDashboardBuilder) Update(
 			continue
 		}
 
-		var card struct {
-			Children []struct {
-				ID   int64  `json:"id"`
-				Name string `json:"name"`
-			} `json:"children"`
-		}
-
+		var card dashboardCard
 		if err := json.Unmarshal(cardRaw, &card); err != nil {
 			continue
 		}
 
-		count := typeCount[itemType]
-		percent := 0.0
+		itemType := "-"
+		count := 0
+		progressWidth := 0.0
 
-		if totalAssets > 0 {
-			percent = float64(count) / float64(totalAssets) * 100
-		}
+		if i < len(overviewTypes) {
+			itemType = overviewTypes[i]
+			count = typeCount[itemType]
 
-		progressWidth := 220.0 * percent / 100.0
-		if progressWidth < 0 {
-			progressWidth = 0
-		}
-		if progressWidth > 220 {
-			progressWidth = 220
+			if totalAssets > 0 {
+				progressWidth = 220 * float64(count) / float64(totalAssets)
+			}
+			if progressWidth > 220 {
+				progressWidth = 220
+			}
 		}
 
 		for _, child := range card.Children {
@@ -968,17 +974,16 @@ func (b *FigCraftDashboardBuilder) Update(
 					"id":         child.ID,
 					"characters": itemType,
 				}
-
 			case "Overview Value":
 				update = map[string]any{
 					"id":         child.ID,
 					"characters": fmt.Sprintf("%d aset", count),
 				}
-
 			case "Progress":
 				update = map[string]any{
-					"id":    child.ID,
-					"width": progressWidth,
+					"id":     child.ID,
+					"width":  progressWidth,
+					"height": 12,
 				}
 			}
 
@@ -995,7 +1000,6 @@ func (b *FigCraftDashboardBuilder) Update(
 	// =========================================================
 
 	rowIDs := make([]int64, 0, 5)
-
 	for _, child := range dashboard.Children {
 		if child.Name == "Asset Row" {
 			rowIDs = append(rowIDs, child.ID)
@@ -1015,12 +1019,7 @@ func (b *FigCraftDashboardBuilder) Update(
 			continue
 		}
 
-		var row struct {
-			Children []struct {
-				ID   int64  `json:"id"`
-				Name string `json:"name"`
-			} `json:"children"`
-		}
+		var row dashboardCard
 
 		if err := json.Unmarshal(rowRaw, &row); err != nil {
 			continue
