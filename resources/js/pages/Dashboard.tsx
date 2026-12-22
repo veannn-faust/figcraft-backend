@@ -213,7 +213,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
                         className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/8 bg-white text-xl text-black/55 transition hover:bg-[#EEF5E9] hover:text-black"
                         aria-label="Tutup"
                     >
-                        Ã—
+                        Ãƒâ€”
                     </button>
                 </div>
 
@@ -552,8 +552,8 @@ export default function Dashboard() {
             >
                 <div className="px-6 pb-5 pt-6">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F2018] text-[#C6EBD9]">
-                            <span className="text-lg font-black">T</span>
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+                            <img src="/tri-atama-logo.webp" alt="TRIATAMA" className="h-full w-full object-contain p-1" />
                         </div>
 
                         <div className="min-w-0">
