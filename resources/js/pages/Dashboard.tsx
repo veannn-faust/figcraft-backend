@@ -213,7 +213,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
                         className="flex h-10 w-10 items-center justify-center rounded-xl border border-black/8 bg-white text-xl text-black/55 transition hover:bg-[#EEF5E9] hover:text-black"
                         aria-label="Tutup"
                     >
-                        ×
+                        Ã—
                     </button>
                 </div>
 
@@ -284,6 +284,57 @@ export default function Dashboard() {
         await checkStatus();
     }
 
+    async function syncFigCraftDashboard() {
+        if (syncStatus === 'syncing') return;
+
+        try {
+            setSyncStatus('syncing');
+
+            let previousSync = '';
+
+            try {
+                const statusResponse = await fetch(
+                    '/api/figcraft/dashboard/status',
+                    { cache: 'no-store' },
+                );
+
+                const statusData = await statusResponse.json();
+
+                previousSync = String(
+                    statusData.sync_id ?? '',
+                );
+            } catch (error) {
+                console.error(
+                    'Gagal membaca sync_id sebelum sync FigCraft:',
+                    error,
+                );
+            }
+
+            const response = await fetch(
+                '/api/figcraft/dashboard/sync',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                },
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok) {
+                throw new Error(
+                    data.message || 'Gagal melakukan sync FigCraft',
+                );
+            }
+
+            await markSyncQueued(true, previousSync);
+        } catch (error) {
+            console.error(error);
+            setSyncStatus('idle');
+            alert('Gagal melakukan sync dashboard FigCraft.');
+        }
+    }
     async function loadAssets() {
         try {
             setLoading(true);
@@ -604,6 +655,17 @@ export default function Dashboard() {
                             <Icon name="refresh" size={15} />
                             Refresh
                         </button>
+                          <button
+                              type="button"
+                              onClick={syncFigCraftDashboard}
+                              disabled={syncStatus === 'syncing'}
+                              className="hidden h-10 items-center gap-2 rounded-xl bg-[#B7F34A] px-4 text-xs font-black text-[#0F2018] transition hover:brightness-95 disabled:cursor-wait disabled:opacity-60 sm:flex"
+                          >
+                              <Icon name="refresh" size={15} />
+                              {syncStatus === 'syncing'
+                                  ? 'Syncing...'
+                                  : 'Sync FigCraft'}
+                          </button>
 
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2018] text-sm font-black text-white">
                             I
