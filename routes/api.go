@@ -5,6 +5,7 @@ import (
 	"app/services"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -99,6 +100,7 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Get("/version", version)
 
 	r.Get("/figcraft/status", figcraftStatus)
+	r.Get("/figcraft/dashboard/status", figcraftDashboardStatus)
 	r.Get("/figcraft/commands", figcraftCommands)
 
 	r.Post("/figcraft/execute", figcraftExecute)
@@ -154,6 +156,76 @@ func figcraftStatus(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{
 		"ok":     true,
 		"result": result,
+	})
+}
+
+func figcraftDashboardStatus(r *web.Request) *web.Response {
+	dashboardID := services.LoadFigCraftDashboardID()
+
+	if dashboardID <= 0 {
+		return web.JSON(map[string]any{
+			"ok":             false,
+			"figcraft":       "offline",
+			"dashboard_id":   0,
+			"last_sync":      "",
+			"last_sync_time": "",
+			"message":        "FigCraft dashboard ID belum tersedia",
+		})
+	}
+
+	result, err := services.From(r).FigCraft.GetNode(r, dashboardID)
+	if err != nil {
+		return web.JSON(map[string]any{
+			"ok":             false,
+			"figcraft":       "offline",
+			"dashboard_id":   dashboardID,
+			"last_sync":      "",
+			"last_sync_time": "",
+			"message":        err.Error(),
+		})
+	}
+
+	var dashboard struct {
+		Children []struct {
+			ID         int64  `json:"id"`
+			Name       string `json:"name"`
+			Characters string `json:"characters"`
+		} `json:"children"`
+	}
+
+	if err := json.Unmarshal(result, &dashboard); err != nil {
+		return web.JSON(map[string]any{
+			"ok":             true,
+			"figcraft":       "online",
+			"dashboard_id":   dashboardID,
+			"last_sync":      "",
+			"last_sync_time": "",
+		})
+	}
+
+	lastSync := ""
+	lastSyncTime := ""
+
+	for _, child := range dashboard.Children {
+		if child.Name == "Dashboard Subtitle" {
+			lastSync = child.Characters
+
+			if marker := strings.LastIndex(lastSync, "Last sync "); marker >= 0 {
+				lastSyncTime = strings.TrimSpace(
+					lastSync[marker+len("Last sync "):],
+				)
+			}
+
+			break
+		}
+	}
+
+	return web.JSON(map[string]any{
+		"ok":             true,
+		"figcraft":       "online",
+		"dashboard_id":   dashboardID,
+		"last_sync":      lastSync,
+		"last_sync_time": lastSyncTime,
 	})
 }
 

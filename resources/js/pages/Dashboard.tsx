@@ -261,18 +261,79 @@ export default function Dashboard() {
     const [syncStatus, setSyncStatus] = useState<
         'idle' | 'syncing' | 'synced'
     >('idle');
-    const [lastSyncAt, setLastSyncAt] = useState<Date | null>(null);
+    const [lastSyncAt, setLastSyncAt] = useState<string>('');
 
-    function markSyncQueued(queued?: boolean) {
-        if (!queued) return;
+    async function markSyncQueued(queued?: boolean) {
+    if (!queued) return;
 
-        setSyncStatus('syncing');
+    setSyncStatus('syncing');
 
-        window.setTimeout(() => {
-            setSyncStatus('synced');
-            setLastSyncAt(new Date());
-        }, 3000);
+    const startedAt = Date.now();
+    let previousSync = '';
+
+    try {
+        const initialResponse = await fetch(
+            '/api/figcraft/dashboard/status',
+            {
+                cache: 'no-store',
+            },
+        );
+
+        const initialData = await initialResponse.json();
+
+        previousSync = String(
+            initialData.last_sync_time ?? '',
+        );
+    } catch (error) {
+        console.error(
+            'Gagal membaca status sync awal:',
+            error,
+        );
     }
+
+    const checkStatus = async (): Promise<void> => {
+        try {
+            const response = await fetch(
+                '/api/figcraft/dashboard/status',
+                {
+                    cache: 'no-store',
+                },
+            );
+
+            const data = await response.json();
+
+            const currentSync = String(
+                data.last_sync_time ?? '',
+            );
+
+            if (
+                response.ok &&
+                data.ok &&
+                data.figcraft === 'online' &&
+                currentSync &&
+                currentSync !== previousSync
+            ) {
+                setSyncStatus('synced');
+                setLastSyncAt(currentSync);
+                return;
+            }
+        } catch (error) {
+            console.error(
+                'Gagal mengecek status FigCraft:',
+                error,
+            );
+        }
+
+        if (Date.now() - startedAt < 30000) {
+            window.setTimeout(checkStatus, 1000);
+            return;
+        }
+
+        setSyncStatus('idle');
+    };
+
+    await checkStatus();
+}
 
     async function loadAssets() {
         try {
@@ -630,19 +691,13 @@ export default function Dashboard() {
                                           : 'bg-black/20'
                                 }`}
                             />
-                            <span className="text-xs font-bold text-[#0F2018]">
-                                {syncStatus === 'syncing'
-                                    ? 'Syncing...'
-                                    : syncStatus === 'synced'
-                                      ? `Synced ${
-                                            lastSyncAt
-                                                ? lastSyncAt.toLocaleTimeString(
-                                                      'id-ID',
-                                                  )
-                                                : ''
-                                        }`
-                                      : 'Ready'}
-                            </span>
+                                                        <span className="text-xs font-bold text-[#0F2018]">
+                                                                {syncStatus === 'syncing'
+                                                                        ? 'Syncing...'
+                                                                        : syncStatus === 'synced'
+                                                                            ? `Synced ${lastSyncAt || ''}`
+                                                                            : 'Ready'}
+                                                        </span>
                         </div>
 
                         <button
