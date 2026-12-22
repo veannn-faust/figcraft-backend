@@ -127,6 +127,20 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Put("/assets/{id}", assetsUpdate)
 	r.Delete("/assets/{id}", assetsDestroy)
 
+	r.Get("/categories", categoriesIndex)
+	r.Post("/categories", categoriesStore)
+	r.Put("/categories/{id}", categoriesUpdate)
+	r.Delete("/categories/{id}", categoriesDestroy)
+
+	r.Get("/locations", locationsIndex)
+	r.Post("/locations", locationsStore)
+	r.Put("/locations/{id}", locationsUpdate)
+	r.Delete("/locations/{id}", locationsDestroy)
+	r.Get("/users", usersIndex)
+	r.Post("/users", usersStore)
+	r.Put("/users/{id}", usersUpdate)
+	r.Delete("/users/{id}", usersDestroy)
+
 	_ = cfg
 }
 
@@ -831,11 +845,33 @@ func inventoryDestroy(r *web.Request) *web.Response {
 }
 
 type AssetRequest struct {
-	NomorAset   string `json:"nomor_aset"`
-	JenisBarang string `json:"jenis_barang"`
-	Tempat      string `json:"tempat"`
-	Pengguna    string `json:"pengguna"`
-	Kondisi     string `json:"kondisi"`
+	NomorAset      string `json:"nomor_aset"`
+	JenisBarang    string `json:"jenis_barang"`
+	Tempat         string `json:"tempat"`
+	Pengguna       string `json:"pengguna"`
+	Kondisi        string `json:"kondisi"`
+	CategoryID     *int64 `json:"category_id"`
+	LocationID     *int64 `json:"location_id"`
+	AssignedUserID *int64 `json:"assigned_user_id"`
+}
+type CategoryRequest struct {
+	Nama      string `json:"nama"`
+	Deskripsi string `json:"deskripsi"`
+}
+
+type LocationRequest struct {
+	Nama       string `json:"nama"`
+	Kode       string `json:"kode"`
+	Keterangan string `json:"keterangan"`
+}
+type UserRequest struct {
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Jabatan    string `json:"jabatan"`
+	Departemen string `json:"departemen"`
+	Status     string `json:"status"`
+	Role       string `json:"role"`
+	Password   string `json:"password"`
 }
 
 func assetsIndex(r *web.Request) *web.Response {
@@ -860,11 +896,14 @@ func assetsStore(r *web.Request) *web.Response {
 	item, err := services.From(r).Assets.Create(
 		r,
 		services.Asset{
-			NomorAset:   input.NomorAset,
-			JenisBarang: input.JenisBarang,
-			Tempat:      input.Tempat,
-			Pengguna:    input.Pengguna,
-			Kondisi:     input.Kondisi,
+			NomorAset:      input.NomorAset,
+			JenisBarang:    input.JenisBarang,
+			Tempat:         input.Tempat,
+			Pengguna:       input.Pengguna,
+			Kondisi:        input.Kondisi,
+			CategoryID:     input.CategoryID,
+			LocationID:     input.LocationID,
+			AssignedUserID: input.AssignedUserID,
 		},
 	)
 	if err != nil {
@@ -895,11 +934,14 @@ func assetsUpdate(r *web.Request) *web.Response {
 		r,
 		id,
 		services.Asset{
-			NomorAset:   input.NomorAset,
-			JenisBarang: input.JenisBarang,
-			Tempat:      input.Tempat,
-			Pengguna:    input.Pengguna,
-			Kondisi:     input.Kondisi,
+			NomorAset:      input.NomorAset,
+			JenisBarang:    input.JenisBarang,
+			Tempat:         input.Tempat,
+			Pengguna:       input.Pengguna,
+			Kondisi:        input.Kondisi,
+			CategoryID:     input.CategoryID,
+			LocationID:     input.LocationID,
+			AssignedUserID: input.AssignedUserID,
 		},
 	)
 	if err != nil {
@@ -933,4 +975,171 @@ func assetsDestroy(r *web.Request) *web.Response {
 		"item":                 item,
 		"figcraft_sync_queued": syncQueued,
 	})
+}
+
+func categoriesIndex(r *web.Request) *web.Response {
+	items, err := services.From(r).Categories.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "count": len(items), "items": items})
+}
+
+func categoriesStore(r *web.Request) *web.Response {
+	input, err := r.Bind[CategoryRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Categories.Create(r, services.Category{
+		Nama: input.Nama, Deskripsi: input.Deskripsi,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func categoriesUpdate(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	input, err := r.Bind[CategoryRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Categories.Update(r, id, services.Category{
+		Nama: input.Nama, Deskripsi: input.Deskripsi,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func categoriesDestroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Categories.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func usersIndex(r *web.Request) *web.Response {
+	items, err := services.From(r).Users.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "count": len(items), "items": items})
+}
+
+func usersStore(r *web.Request) *web.Response {
+	input, err := r.Bind[UserRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Users.Create(r, services.User{
+		Name:       input.Name,
+		Email:      input.Email,
+		Jabatan:    input.Jabatan,
+		Departemen: input.Departemen,
+		Status:     input.Status,
+		Role:       input.Role,
+		Password:   input.Password,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func usersUpdate(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	input, err := r.Bind[UserRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Users.Update(r, id, services.User{
+		Name:       input.Name,
+		Email:      input.Email,
+		Jabatan:    input.Jabatan,
+		Departemen: input.Departemen,
+		Status:     input.Status,
+		Role:       input.Role,
+		Password:   input.Password,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func usersDestroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Users.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+func locationsIndex(r *web.Request) *web.Response {
+	items, err := services.From(r).Locations.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "count": len(items), "items": items})
+}
+
+func locationsStore(r *web.Request) *web.Response {
+	input, err := r.Bind[LocationRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Locations.Create(r, services.Location{
+		Nama: input.Nama, Kode: input.Kode, Keterangan: input.Keterangan,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func locationsUpdate(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	input, err := r.Bind[LocationRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Locations.Update(r, id, services.Location{
+		Nama: input.Nama, Kode: input.Kode, Keterangan: input.Keterangan,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
+}
+
+func locationsDestroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
+	item, err := services.From(r).Locations.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "item": item})
 }
