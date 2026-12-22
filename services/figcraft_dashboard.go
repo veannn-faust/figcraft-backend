@@ -872,9 +872,15 @@ func (b *FigCraftDashboardBuilder) Update(
 	// =========================================================
 
 	if subtitleID := findChild("Dashboard Subtitle"); subtitleID != 0 {
+		now := time.Now()
+
 		if _, err := b.Client.SetNode(ctx, map[string]any{
-			"id":         subtitleID,
-			"characters": fmt.Sprintf("Asset & Inventory Management â€¢ Last sync %s", time.Now().Format("15:04:05")),
+			"id": subtitleID,
+			"characters": fmt.Sprintf(
+				"Asset & Inventory Management • Last sync %s [sync:%d]",
+				now.Format("15:04:05"),
+				now.UnixNano(),
+			),
 		}); err != nil {
 			return err
 		}

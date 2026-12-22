@@ -169,6 +169,7 @@ func figcraftDashboardStatus(r *web.Request) *web.Response {
 			"dashboard_id":   0,
 			"last_sync":      "",
 			"last_sync_time": "",
+			"sync_id":        "",
 			"message":        "FigCraft dashboard ID belum tersedia",
 		})
 	}
@@ -181,6 +182,7 @@ func figcraftDashboardStatus(r *web.Request) *web.Response {
 			"dashboard_id":   dashboardID,
 			"last_sync":      "",
 			"last_sync_time": "",
+			"sync_id":        "",
 			"message":        err.Error(),
 		})
 	}
@@ -200,24 +202,43 @@ func figcraftDashboardStatus(r *web.Request) *web.Response {
 			"dashboard_id":   dashboardID,
 			"last_sync":      "",
 			"last_sync_time": "",
+			"sync_id":        "",
 		})
 	}
 
 	lastSync := ""
 	lastSyncTime := ""
+	syncID := ""
 
 	for _, child := range dashboard.Children {
-		if child.Name == "Dashboard Subtitle" {
-			lastSync = child.Characters
+		if child.Name != "Dashboard Subtitle" {
+			continue
+		}
 
-			if marker := strings.LastIndex(lastSync, "Last sync "); marker >= 0 {
-				lastSyncTime = strings.TrimSpace(
-					lastSync[marker+len("Last sync "):],
+		lastSync = child.Characters
+
+		if marker := strings.LastIndex(lastSync, "Last sync "); marker >= 0 {
+			value := strings.TrimSpace(
+				lastSync[marker+len("Last sync "):],
+			)
+
+			if syncMarker := strings.Index(value, " [sync:"); syncMarker >= 0 {
+				lastSyncTime = strings.TrimSpace(value[:syncMarker])
+			} else {
+				lastSyncTime = value
+			}
+		}
+
+		if marker := strings.LastIndex(lastSync, "[sync:"); marker >= 0 {
+			end := strings.Index(lastSync[marker:], "]")
+			if end >= 0 {
+				syncID = strings.TrimSpace(
+					lastSync[marker+len("[sync:") : marker+end],
 				)
 			}
-
-			break
 		}
+
+		break
 	}
 
 	return web.JSON(map[string]any{
@@ -226,6 +247,7 @@ func figcraftDashboardStatus(r *web.Request) *web.Response {
 		"dashboard_id":   dashboardID,
 		"last_sync":      lastSync,
 		"last_sync_time": lastSyncTime,
+		"sync_id":        syncID,
 	})
 }
 

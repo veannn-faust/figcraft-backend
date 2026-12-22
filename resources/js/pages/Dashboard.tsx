@@ -17,15 +17,7 @@ type AssetForm = {
     kondisi: string;
 };
 
-type MenuKey =
-    | 'dashboard'
-    | 'inventaris'
-    | 'kategori'
-    | 'lokasi'
-    | 'pengguna'
-    | 'maintenance'
-    | 'laporan'
-    | 'settings';
+type MenuKey = 'dashboard' | 'inventaris' | 'kategori' | 'lokasi' | 'pengguna' | 'maintenance' | 'laporan' | 'settings';
 
 const emptyForm: AssetForm = {
     nomor_aset: '',
@@ -189,26 +181,14 @@ function conditionClass(condition: string) {
         return 'bg-[#C6EBD9] text-[#17583F]';
     }
 
-    if (
-        value.includes('NORMAL') ||
-        value.includes('OUTPUT') ||
-        value === '-'
-    ) {
+    if (value.includes('NORMAL') || value.includes('OUTPUT') || value === '-') {
         return 'bg-[#E8F5EF] text-[#27654E]';
     }
 
     return 'bg-[#FFE8C7] text-[#8A5315]';
 }
 
-function Modal({
-    title,
-    children,
-    onClose,
-}: {
-    title: string;
-    children: React.ReactNode;
-    onClose: () => void;
-}) {
+function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2018]/35 p-4 backdrop-blur-sm"
@@ -224,9 +204,7 @@ function Modal({
                         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/35">
                             TRIATAMA INVENTORY
                         </p>
-                        <h2 className="mt-1 text-xl font-black text-[#0F2018]">
-                            {title}
-                        </h2>
+                        <h2 className="mt-1 text-xl font-black text-[#0F2018]">{title}</h2>
                     </div>
 
                     <button
@@ -258,82 +236,53 @@ export default function Dashboard() {
     const [form, setForm] = useState<AssetForm>(emptyForm);
     const [saving, setSaving] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [syncStatus, setSyncStatus] = useState<
-        'idle' | 'syncing' | 'synced'
-    >('idle');
+    const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
     const [lastSyncAt, setLastSyncAt] = useState<string>('');
 
-    async function markSyncQueued(queued?: boolean) {
-    if (!queued) return;
+    async function markSyncQueued(queued?: boolean, previousSync = '') {
+        if (!queued) return;
 
-    setSyncStatus('syncing');
+        setSyncStatus('syncing');
 
-    const startedAt = Date.now();
-    let previousSync = '';
+        const startedAt = Date.now();
 
-    try {
-        const initialResponse = await fetch(
-            '/api/figcraft/dashboard/status',
-            {
-                cache: 'no-store',
-            },
-        );
-
-        const initialData = await initialResponse.json();
-
-        previousSync = String(
-            initialData.last_sync_time ?? '',
-        );
-    } catch (error) {
-        console.error(
-            'Gagal membaca status sync awal:',
-            error,
-        );
-    }
-
-    const checkStatus = async (): Promise<void> => {
-        try {
-            const response = await fetch(
-                '/api/figcraft/dashboard/status',
-                {
+        const checkStatus = async (): Promise<void> => {
+            try {
+                const response = await fetch('/api/figcraft/dashboard/status', {
                     cache: 'no-store',
-                },
-            );
+                });
 
-            const data = await response.json();
+                const data = await response.json();
 
-            const currentSync = String(
-                data.last_sync_time ?? '',
-            );
+                const currentSync = String(data.sync_id ?? '');
 
-            if (
-                response.ok &&
-                data.ok &&
-                data.figcraft === 'online' &&
-                currentSync &&
-                currentSync !== previousSync
-            ) {
-                setSyncStatus('synced');
-                setLastSyncAt(currentSync);
+                if (
+                    response.ok &&
+                    data.ok &&
+                    data.figcraft === 'online' &&
+                    currentSync &&
+                    currentSync !== previousSync
+                ) {
+                    setSyncStatus('synced');
+
+                    setLastSyncAt(String(data.last_sync_time ?? ''));
+
+                    return;
+                }
+            } catch (error) {
+                console.error('Gagal mengecek status FigCraft:', error);
+            }
+
+            if (Date.now() - startedAt < 30000) {
+                window.setTimeout(checkStatus, 1000);
                 return;
             }
-        } catch (error) {
-            console.error(
-                'Gagal mengecek status FigCraft:',
-                error,
-            );
-        }
 
-        if (Date.now() - startedAt < 30000) {
-            window.setTimeout(checkStatus, 1000);
-            return;
-        }
+            setSyncStatus('idle');
+        };
 
-        setSyncStatus('idle');
-    };
-
-    await checkStatus();
-}
+        await checkStatus();
+    }
 
     async function loadAssets() {
         try {
@@ -355,38 +304,17 @@ export default function Dashboard() {
     }, []);
 
     const locations = useMemo(
-        () =>
-            Array.from(
-                new Set(
-                    assets
-                        .map((item) => item.tempat)
-                        .filter(Boolean),
-                ),
-            ).sort(),
+        () => Array.from(new Set(assets.map((item) => item.tempat).filter(Boolean))).sort(),
         [assets],
     );
 
     const types = useMemo(
-        () =>
-            Array.from(
-                new Set(
-                    assets
-                        .map((item) => item.jenis_barang)
-                        .filter(Boolean),
-                ),
-            ).sort(),
+        () => Array.from(new Set(assets.map((item) => item.jenis_barang).filter(Boolean))).sort(),
         [assets],
     );
 
     const users = useMemo(
-        () =>
-            Array.from(
-                new Set(
-                    assets
-                        .map((item) => item.pengguna)
-                        .filter((item) => item && item !== '-'),
-                ),
-            ).sort(),
+        () => Array.from(new Set(assets.map((item) => item.pengguna).filter((item) => item && item !== '-'))).sort(),
         [assets],
     );
 
@@ -396,59 +324,33 @@ export default function Dashboard() {
         return assets.filter((item) => {
             const matchesSearch =
                 !q ||
-                [
-                    item.nomor_aset,
-                    item.jenis_barang,
-                    item.tempat,
-                    item.pengguna,
-                    item.kondisi,
-                ].some((value) =>
+                [item.nomor_aset, item.jenis_barang, item.tempat, item.pengguna, item.kondisi].some((value) =>
                     value?.toLowerCase().includes(q),
                 );
 
-            const matchesLocation =
-                locationFilter === 'ALL' ||
-                item.tempat === locationFilter;
+            const matchesLocation = locationFilter === 'ALL' || item.tempat === locationFilter;
 
             const matchesCondition =
                 conditionFilter === 'ALL' ||
-                (conditionFilter === 'BAIK'
-                    ? isGood(item.kondisi)
-                    : !isGood(item.kondisi));
+                (conditionFilter === 'BAIK' ? isGood(item.kondisi) : !isGood(item.kondisi));
 
-            return (
-                matchesSearch &&
-                matchesLocation &&
-                matchesCondition
-            );
+            return matchesSearch && matchesLocation && matchesCondition;
         });
-    }, [
-        assets,
-        search,
-        locationFilter,
-        conditionFilter,
-    ]);
+    }, [assets, search, locationFilter, conditionFilter]);
 
-    const goodCount = assets.filter((item) =>
-        isGood(item.kondisi),
-    ).length;
+    const goodCount = assets.filter((item) => isGood(item.kondisi)).length;
 
     const attentionCount = assets.length - goodCount;
 
-    const goodPercentage = assets.length
-        ? Math.round((goodCount / assets.length) * 100)
-        : 0;
+    const goodPercentage = assets.length ? Math.round((goodCount / assets.length) * 100) : 0;
 
-    const attentionPercentage = assets.length
-        ? 100 - goodPercentage
-        : 0;
+    const attentionPercentage = assets.length ? 100 - goodPercentage : 0;
 
     const typeCounts = useMemo(() => {
         const counts: Record<string, number> = {};
 
         assets.forEach((item) => {
-            counts[item.jenis_barang] =
-                (counts[item.jenis_barang] ?? 0) + 1;
+            counts[item.jenis_barang] = (counts[item.jenis_barang] ?? 0) + 1;
         });
 
         return Object.entries(counts)
@@ -460,13 +362,10 @@ export default function Dashboard() {
         const counts: Record<string, number> = {};
 
         assets.forEach((item) => {
-            counts[item.tempat] =
-                (counts[item.tempat] ?? 0) + 1;
+            counts[item.tempat] = (counts[item.tempat] ?? 0) + 1;
         });
 
-        return Object.entries(counts).sort(
-            (a, b) => b[1] - a[1],
-        );
+        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
     }, [assets]);
 
     function openCreate() {
@@ -497,9 +396,21 @@ export default function Dashboard() {
         try {
             setSaving(true);
 
-            const url = editing
-                ? `/api/assets/${editing.id}`
-                : '/api/assets';
+            let previousSync = '';
+
+            try {
+                const statusResponse = await fetch('/api/figcraft/dashboard/status', {
+                    cache: 'no-store',
+                });
+
+                const statusData = await statusResponse.json();
+
+                previousSync = String(statusData.sync_id ?? '');
+            } catch (error) {
+                console.error('Gagal membaca sync_id sebelum menyimpan aset:', error);
+            }
+
+            const url = editing ? `/api/assets/${editing.id}` : '/api/assets';
 
             const response = await fetch(url, {
                 method: editing ? 'PUT' : 'POST',
@@ -511,11 +422,11 @@ export default function Dashboard() {
 
             const data = await response.json();
 
-            markSyncQueued(data.figcraft_sync_queued);
-
             if (!response.ok || !data.ok) {
                 throw new Error('Gagal menyimpan aset');
             }
+
+            markSyncQueued(data.figcraft_sync_queued, previousSync);
 
             setShowForm(false);
             await loadAssets();
@@ -528,26 +439,36 @@ export default function Dashboard() {
     }
 
     async function deleteAsset(asset: Asset) {
-        if (
-            !confirm(
-                `Hapus aset ${asset.nomor_aset || asset.jenis_barang}?`,
-            )
-        ) {
+        if (!confirm(`Hapus aset ${asset.nomor_aset || asset.jenis_barang}?`)) {
             return;
         }
 
         try {
+            let previousSync = '';
+
+            try {
+                const statusResponse = await fetch('/api/figcraft/dashboard/status', {
+                    cache: 'no-store',
+                });
+
+                const statusData = await statusResponse.json();
+
+                previousSync = String(statusData.sync_id ?? '');
+            } catch (error) {
+                console.error('Gagal membaca sync_id sebelum menghapus aset:', error);
+            }
+
             const response = await fetch(`/api/assets/${asset.id}`, {
                 method: 'DELETE',
             });
 
             const data = await response.json();
 
-            markSyncQueued(data.figcraft_sync_queued);
-
             if (!response.ok || !data.ok) {
                 throw new Error('Gagal menghapus aset');
             }
+
+            markSyncQueued(data.figcraft_sync_queued, previousSync);
 
             await loadAssets();
             setSelected(null);
@@ -563,41 +484,29 @@ export default function Dashboard() {
     }
 
     function pageTitle() {
-        return (
-            menuItems.find((item) => item.key === active)?.label ??
-            'Dashboard'
-        );
+        return menuItems.find((item) => item.key === active)?.label ?? 'Dashboard';
     }
 
     return (
         <div className="min-h-screen bg-[#EEF5E9] text-[#0F2018]">
             {sidebarOpen && (
-                <div
-                    className="fixed inset-0 z-30 bg-[#0F2018]/35 lg:hidden"
-                    onClick={() => setSidebarOpen(false)}
-                />
+                <div className="fixed inset-0 z-30 bg-[#0F2018]/35 lg:hidden" onClick={() => setSidebarOpen(false)} />
             )}
 
             {/* SIDEBAR */}
             <aside
                 className={`fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-[#C3C8C2] bg-[#F5F8F1] transition-transform duration-200 ${
-                    sidebarOpen
-                        ? 'translate-x-0'
-                        : '-translate-x-full lg:translate-x-0'
+                    sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
                 }`}
             >
                 <div className="px-6 pb-5 pt-6">
                     <div className="flex items-center gap-3">
                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F2018] text-[#C6EBD9]">
-                            <span className="text-lg font-black">
-                                T
-                            </span>
+                            <span className="text-lg font-black">T</span>
                         </div>
 
                         <div className="min-w-0">
-                            <div className="truncate text-[15px] font-black tracking-tight">
-                                TRIATAMA
-                            </div>
+                            <div className="truncate text-[15px] font-black tracking-tight">TRIATAMA</div>
                             <div className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-black/40">
                                 Inventory System
                             </div>
@@ -622,10 +531,7 @@ export default function Dashboard() {
                                         : 'text-black/55 hover:bg-white hover:text-[#0F2018]'
                                 }`}
                             >
-                                <Icon
-                                    name={item.icon}
-                                    size={18}
-                                />
+                                <Icon name={item.icon} size={18} />
                                 {item.label}
                             </button>
                         ))}
@@ -634,13 +540,9 @@ export default function Dashboard() {
 
                 <div className="mt-auto border-t border-[#C3C8C2] p-4">
                     <div className="mb-3 rounded-xl bg-white p-4">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">
-                            Database
-                        </div>
+                        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">Database</div>
 
-                        <div className="mt-1 text-sm font-black">
-                            PostgreSQL
-                        </div>
+                        <div className="mt-1 text-sm font-black">PostgreSQL</div>
 
                         <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-[#26704F]">
                             <span className="h-2 w-2 rounded-full bg-[#4DAA78]" />
@@ -648,9 +550,7 @@ export default function Dashboard() {
                         </div>
                     </div>
 
-                    <div className="px-3 text-[10px] text-black/35">
-                        PT. Triata Mulia Indonesia
-                    </div>
+                    <div className="px-3 text-[10px] text-black/35">PT. Triata Mulia Indonesia</div>
                 </div>
             </aside>
 
@@ -661,9 +561,7 @@ export default function Dashboard() {
                     <div className="flex items-center gap-3">
                         <button
                             type="button"
-                            onClick={() =>
-                                setSidebarOpen(true)
-                            }
+                            onClick={() => setSidebarOpen(true)}
                             className="flex h-10 w-10 items-center justify-center rounded-xl bg-white lg:hidden"
                         >
                             <Icon name="menu" size={19} />
@@ -674,9 +572,7 @@ export default function Dashboard() {
                                 PT. Triata Mulia Indonesia
                             </p>
 
-                            <h1 className="mt-0.5 text-xl font-black tracking-tight sm:text-2xl">
-                                {pageTitle()}
-                            </h1>
+                            <h1 className="mt-0.5 text-xl font-black tracking-tight sm:text-2xl">{pageTitle()}</h1>
                         </div>
                     </div>
 
@@ -691,13 +587,13 @@ export default function Dashboard() {
                                           : 'bg-black/20'
                                 }`}
                             />
-                                                        <span className="text-xs font-bold text-[#0F2018]">
-                                                                {syncStatus === 'syncing'
-                                                                        ? 'Syncing...'
-                                                                        : syncStatus === 'synced'
-                                                                            ? `Synced ${lastSyncAt || ''}`
-                                                                            : 'Ready'}
-                                                        </span>
+                            <span className="text-xs font-bold text-[#0F2018]">
+                                {syncStatus === 'syncing'
+                                    ? 'Syncing...'
+                                    : syncStatus === 'synced'
+                                      ? `Synced ${lastSyncAt || ''}`
+                                      : 'Ready'}
+                            </span>
                         </div>
 
                         <button
@@ -705,10 +601,7 @@ export default function Dashboard() {
                             onClick={loadAssets}
                             className="hidden h-10 items-center gap-2 rounded-xl border border-[#C3C8C2] bg-[#FFFDF7] px-4 text-xs font-bold transition hover:bg-white sm:flex"
                         >
-                            <Icon
-                                name="refresh"
-                                size={15}
-                            />
+                            <Icon name="refresh" size={15} />
                             Refresh
                         </button>
 
@@ -731,15 +624,12 @@ export default function Dashboard() {
                                         </div>
 
                                         <h2 className="max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">
-                                            Selamat datang di
-                                            TRIATAMA Inventory.
+                                            Selamat datang di TRIATAMA Inventory.
                                         </h2>
 
                                         <p className="mt-3 max-w-2xl text-sm leading-6 text-black/50">
-                                            Pantau aset, kondisi,
-                                            lokasi, dan pengguna
-                                            inventaris perusahaan
-                                            dari satu dashboard.
+                                            Pantau aset, kondisi, lokasi, dan pengguna inventaris perusahaan dari satu
+                                            dashboard.
                                         </p>
                                     </div>
 
@@ -748,10 +638,7 @@ export default function Dashboard() {
                                         onClick={openCreate}
                                         className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5"
                                     >
-                                        <Icon
-                                            name="plus"
-                                            size={17}
-                                        />
+                                        <Icon name="plus" size={17} />
                                         Tambah Aset
                                     </button>
                                 </div>
@@ -796,12 +683,9 @@ export default function Dashboard() {
                             <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-6 sm:p-7">
                                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                                     <div>
-                                        <h3 className="font-black">
-                                            Condition Overview
-                                        </h3>
+                                        <h3 className="font-black">Condition Overview</h3>
                                         <p className="mt-1 text-xs text-black/40">
-                                            Kondisi keseluruhan
-                                            inventaris saat ini.
+                                            Kondisi keseluruhan inventaris saat ini.
                                         </p>
                                     </div>
 
@@ -838,129 +722,73 @@ export default function Dashboard() {
                                 </div>
 
                                 <div className="mt-3 flex justify-between text-[11px] font-semibold text-black/35">
-                                    <span>
-                                        {goodPercentage}% kondisi
-                                        baik
-                                    </span>
-                                    <span>
-                                        {attentionPercentage}%
-                                        perlu perhatian
-                                    </span>
+                                    <span>{goodPercentage}% kondisi baik</span>
+                                    <span>{attentionPercentage}% perlu perhatian</span>
                                 </div>
                             </section>
 
                             {/* DISTRIBUTION */}
                             <section className="grid gap-5 xl:grid-cols-2">
-                                <DistributionCard
-                                    title="Kategori Inventaris"
-                                    description="Jenis barang terbanyak."
-                                >
-                                    {typeCounts.map(
-                                        (
-                                            [type, count],
-                                            index,
-                                        ) => (
-                                            <div
-                                                key={type}
-                                                className="rounded-2xl bg-[#F4F7F0] p-4"
-                                            >
-                                                <div className="flex items-center justify-between gap-4">
-                                                    <div className="flex min-w-0 items-center gap-3">
-                                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F2018]">
-                                                            <Icon
-                                                                name="box"
-                                                                size={16}
-                                                            />
-                                                        </div>
-
-                                                        <span className="truncate text-sm font-bold">
-                                                            {type}
-                                                        </span>
+                                <DistributionCard title="Kategori Inventaris" description="Jenis barang terbanyak.">
+                                    {typeCounts.map(([type, count], index) => (
+                                        <div key={type} className="rounded-2xl bg-[#F4F7F0] p-4">
+                                            <div className="flex items-center justify-between gap-4">
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F2018]">
+                                                        <Icon name="box" size={16} />
                                                     </div>
 
-                                                    <span className="shrink-0 text-sm font-black">
-                                                        {count}
-                                                    </span>
+                                                    <span className="truncate text-sm font-bold">{type}</span>
                                                 </div>
 
-                                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/5">
-                                                    <div
-                                                        className="h-full rounded-full bg-[#0F2018]"
-                                                        style={{
-                                                            width: `${
-                                                                assets.length
-                                                                    ? Math.max(
-                                                                          7,
-                                                                          (count /
-                                                                              assets.length) *
-                                                                              100,
-                                                                      )
-                                                                    : 0
-                                                            }%`,
-                                                        }}
-                                                    />
-                                                </div>
-
-                                                {index ===
-                                                    typeCounts.length -
-                                                        1 &&
-                                                    typeCounts.length <
-                                                        5 && (
-                                                        <div className="mt-2 text-[10px] text-black/30">
-                                                            Top
-                                                            kategori
-                                                            inventaris
-                                                        </div>
-                                                    )}
+                                                <span className="shrink-0 text-sm font-black">{count}</span>
                                             </div>
-                                        ),
-                                    )}
 
-                                    {!typeCounts.length && (
-                                        <EmptyState />
-                                    )}
+                                            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/5">
+                                                <div
+                                                    className="h-full rounded-full bg-[#0F2018]"
+                                                    style={{
+                                                        width: `${
+                                                            assets.length
+                                                                ? Math.max(7, (count / assets.length) * 100)
+                                                                : 0
+                                                        }%`,
+                                                    }}
+                                                />
+                                            </div>
+
+                                            {index === typeCounts.length - 1 && typeCounts.length < 5 && (
+                                                <div className="mt-2 text-[10px] text-black/30">
+                                                    Top kategori inventaris
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+
+                                    {!typeCounts.length && <EmptyState />}
                                 </DistributionCard>
 
-                                <DistributionCard
-                                    title="Lokasi Inventaris"
-                                    description="Distribusi aset per ruangan."
-                                >
-                                    {locationCounts
-                                        .slice(0, 6)
-                                        .map(
-                                            ([
-                                                location,
-                                                count,
-                                            ]) => (
-                                                <div
-                                                    key={location}
-                                                    className="flex items-center justify-between rounded-2xl bg-[#F4F7F0] p-4"
-                                                >
-                                                    <div className="flex min-w-0 items-center gap-3">
-                                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
-                                                            <Icon
-                                                                name="location"
-                                                                size={16}
-                                                            />
-                                                        </div>
-
-                                                        <span className="truncate text-sm font-bold">
-                                                            {
-                                                                location
-                                                            }
-                                                        </span>
-                                                    </div>
-
-                                                    <span className="rounded-full bg-white px-3 py-1 text-xs font-black">
-                                                        {count}
-                                                    </span>
+                                <DistributionCard title="Lokasi Inventaris" description="Distribusi aset per ruangan.">
+                                    {locationCounts.slice(0, 6).map(([location, count]) => (
+                                        <div
+                                            key={location}
+                                            className="flex items-center justify-between rounded-2xl bg-[#F4F7F0] p-4"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
+                                                    <Icon name="location" size={16} />
                                                 </div>
-                                            ),
-                                        )}
 
-                                    {!locationCounts.length && (
-                                        <EmptyState />
-                                    )}
+                                                <span className="truncate text-sm font-bold">{location}</span>
+                                            </div>
+
+                                            <span className="rounded-full bg-white px-3 py-1 text-xs font-black">
+                                                {count}
+                                            </span>
+                                        </div>
+                                    ))}
+
+                                    {!locationCounts.length && <EmptyState />}
                                 </DistributionCard>
                             </section>
 
@@ -968,29 +796,17 @@ export default function Dashboard() {
                             <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-7">
                                 <div className="mb-5 flex items-center justify-between gap-4">
                                     <div>
-                                        <h3 className="font-black">
-                                            Inventaris Terbaru
-                                        </h3>
-                                        <p className="mt-1 text-xs text-black/40">
-                                            Data langsung dari
-                                            PostgreSQL.
-                                        </p>
+                                        <h3 className="font-black">Inventaris Terbaru</h3>
+                                        <p className="mt-1 text-xs text-black/40">Data langsung dari PostgreSQL.</p>
                                     </div>
 
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            changeMenu(
-                                                'inventaris',
-                                            )
-                                        }
+                                        onClick={() => changeMenu('inventaris')}
                                         className="flex items-center gap-1.5 rounded-xl bg-[#C6EBD9] px-3 py-2 text-xs font-black text-[#17583F]"
                                     >
                                         Lihat Semua
-                                        <Icon
-                                            name="arrow"
-                                            size={14}
-                                        />
+                                        <Icon name="arrow" size={14} />
                                     </button>
                                 </div>
 
@@ -1020,10 +836,7 @@ export default function Dashboard() {
                                         onClick={openCreate}
                                         className="flex items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white"
                                     >
-                                        <Icon
-                                            name="plus"
-                                            size={17}
-                                        />
+                                        <Icon name="plus" size={17} />
                                         Tambah Aset
                                     </button>
                                 }
@@ -1033,20 +846,12 @@ export default function Dashboard() {
                                 <div className="grid gap-3 lg:grid-cols-[1fr_210px_190px]">
                                     <div className="relative">
                                         <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/30">
-                                            <Icon
-                                                name="search"
-                                                size={18}
-                                            />
+                                            <Icon name="search" size={18} />
                                         </div>
 
                                         <input
                                             value={search}
-                                            onChange={(event) =>
-                                                setSearch(
-                                                    event.target
-                                                        .value,
-                                                )
-                                            }
+                                            onChange={(event) => setSearch(event.target.value)}
                                             placeholder="Cari aset, jenis, lokasi, pengguna..."
                                             className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white pl-11 pr-4 text-sm outline-none transition focus:border-[#0F2018]"
                                         />
@@ -1054,49 +859,26 @@ export default function Dashboard() {
 
                                     <select
                                         value={locationFilter}
-                                        onChange={(event) =>
-                                            setLocationFilter(
-                                                event.target
-                                                    .value,
-                                            )
-                                        }
+                                        onChange={(event) => setLocationFilter(event.target.value)}
                                         className="h-11 rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm font-semibold outline-none"
                                     >
-                                        <option value="ALL">
-                                            Semua Lokasi
-                                        </option>
+                                        <option value="ALL">Semua Lokasi</option>
 
-                                        {locations.map(
-                                            (location) => (
-                                                <option
-                                                    key={location}
-                                                    value={location}
-                                                >
-                                                    {location}
-                                                </option>
-                                            ),
-                                        )}
+                                        {locations.map((location) => (
+                                            <option key={location} value={location}>
+                                                {location}
+                                            </option>
+                                        ))}
                                     </select>
 
                                     <select
                                         value={conditionFilter}
-                                        onChange={(event) =>
-                                            setConditionFilter(
-                                                event.target
-                                                    .value,
-                                            )
-                                        }
+                                        onChange={(event) => setConditionFilter(event.target.value)}
                                         className="h-11 rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm font-semibold outline-none"
                                     >
-                                        <option value="ALL">
-                                            Semua Kondisi
-                                        </option>
-                                        <option value="BAIK">
-                                            Kondisi Baik
-                                        </option>
-                                        <option value="ATTENTION">
-                                            Perlu Perhatian
-                                        </option>
+                                        <option value="ALL">Semua Kondisi</option>
+                                        <option value="BAIK">Kondisi Baik</option>
+                                        <option value="ATTENTION">Perlu Perhatian</option>
                                     </select>
                                 </div>
                             </div>
@@ -1105,29 +887,16 @@ export default function Dashboard() {
                                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                                     <p className="text-sm font-semibold text-black/45">
                                         Menampilkan{' '}
-                                        <span className="font-black text-[#0F2018]">
-                                            {
-                                                filteredAssets.length
-                                            }
-                                        </span>{' '}
-                                        aset
+                                        <span className="font-black text-[#0F2018]">{filteredAssets.length}</span> aset
                                     </p>
 
-                                    {(search ||
-                                        locationFilter !==
-                                            'ALL' ||
-                                        conditionFilter !==
-                                            'ALL') && (
+                                    {(search || locationFilter !== 'ALL' || conditionFilter !== 'ALL') && (
                                         <button
                                             type="button"
                                             onClick={() => {
                                                 setSearch('');
-                                                setLocationFilter(
-                                                    'ALL',
-                                                );
-                                                setConditionFilter(
-                                                    'ALL',
-                                                );
+                                                setLocationFilter('ALL');
+                                                setConditionFilter('ALL');
                                             }}
                                             className="rounded-lg px-2 py-1 text-xs font-bold text-black/40 hover:bg-[#EEF5E9] hover:text-black"
                                         >
@@ -1159,12 +928,7 @@ export default function Dashboard() {
                         >
                             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                                 {types.map((type) => {
-                                    const count =
-                                        assets.filter(
-                                            (item) =>
-                                                item.jenis_barang ===
-                                                type,
-                                        ).length;
+                                    const count = assets.filter((item) => item.jenis_barang === type).length;
 
                                     return (
                                         <div
@@ -1172,19 +936,12 @@ export default function Dashboard() {
                                             className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
                                         >
                                             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
-                                                <Icon
-                                                    name="box"
-                                                    size={20}
-                                                />
+                                                <Icon name="box" size={20} />
                                             </div>
 
-                                            <h3 className="mt-5 font-black">
-                                                {type}
-                                            </h3>
+                                            <h3 className="mt-5 font-black">{type}</h3>
 
-                                            <p className="mt-1 text-sm text-black/40">
-                                                {count} aset
-                                            </p>
+                                            <p className="mt-1 text-sm text-black/40">{count} aset</p>
                                         </div>
                                     );
                                 })}
@@ -1200,41 +957,26 @@ export default function Dashboard() {
 
                     {/* LOKASI */}
                     {active === 'lokasi' && (
-                        <SimplePage
-                            title="Lokasi"
-                            description="Distribusi aset berdasarkan lokasi."
-                            icon="location"
-                        >
+                        <SimplePage title="Lokasi" description="Distribusi aset berdasarkan lokasi." icon="location">
                             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {locationCounts.map(
-                                    ([location, count]) => (
-                                        <div
-                                            key={location}
-                                            className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
-                                                    <Icon
-                                                        name="location"
-                                                        size={21}
-                                                    />
-                                                </div>
+                                {locationCounts.map(([location, count]) => (
+                                    <div
+                                        key={location}
+                                        className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C6EBD9] text-[#17583F]">
+                                                <Icon name="location" size={21} />
+                                            </div>
 
-                                                <div className="min-w-0">
-                                                    <h3 className="truncate font-black">
-                                                        {
-                                                            location
-                                                        }
-                                                    </h3>
+                                            <div className="min-w-0">
+                                                <h3 className="truncate font-black">{location}</h3>
 
-                                                    <p className="mt-1 text-sm text-black/40">
-                                                        {count} aset
-                                                    </p>
-                                                </div>
+                                                <p className="mt-1 text-sm text-black/40">{count} aset</p>
                                             </div>
                                         </div>
-                                    ),
-                                )}
+                                    </div>
+                                ))}
 
                                 {!locationCounts.length && (
                                     <div className="md:col-span-2 xl:col-span-3">
@@ -1254,12 +996,7 @@ export default function Dashboard() {
                         >
                             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                                 {users.map((user) => {
-                                    const count =
-                                        assets.filter(
-                                            (item) =>
-                                                item.pengguna ===
-                                                user,
-                                        ).length;
+                                    const count = assets.filter((item) => item.pengguna === user).length;
 
                                     return (
                                         <div
@@ -1267,18 +1004,12 @@ export default function Dashboard() {
                                             className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5"
                                         >
                                             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E6DEF8] font-black">
-                                                {user
-                                                    .charAt(0)
-                                                    .toUpperCase()}
+                                                {user.charAt(0).toUpperCase()}
                                             </div>
 
-                                            <h3 className="mt-4 truncate font-black">
-                                                {user}
-                                            </h3>
+                                            <h3 className="mt-4 truncate font-black">{user}</h3>
 
-                                            <p className="mt-1 text-sm text-black/40">
-                                                {count} aset
-                                            </p>
+                                            <p className="mt-1 text-sm text-black/40">{count} aset</p>
                                         </div>
                                     );
                                 })}
@@ -1302,32 +1033,20 @@ export default function Dashboard() {
                             <div className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
                                 <div className="mb-6 flex items-center gap-4 rounded-2xl bg-[#FFE8C7] p-4">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8A5315]">
-                                        <Icon
-                                            name="alert"
-                                            size={18}
-                                        />
+                                        <Icon name="alert" size={18} />
                                     </div>
 
                                     <div>
-                                        <div className="text-sm font-black">
-                                            {attentionCount} aset
-                                            perlu perhatian
-                                        </div>
+                                        <div className="text-sm font-black">{attentionCount} aset perlu perhatian</div>
 
                                         <div className="mt-1 text-xs text-black/45">
-                                            Berdasarkan kolom
-                                            kondisi inventaris.
+                                            Berdasarkan kolom kondisi inventaris.
                                         </div>
                                     </div>
                                 </div>
 
                                 <AssetTable
-                                    assets={assets.filter(
-                                        (item) =>
-                                            !isGood(
-                                                item.kondisi,
-                                            ),
-                                    )}
+                                    assets={assets.filter((item) => !isGood(item.kondisi))}
                                     onView={setSelected}
                                     onEdit={openEdit}
                                     onDelete={deleteAsset}
@@ -1367,50 +1086,29 @@ export default function Dashboard() {
                             </div>
 
                             <div className="mt-6 rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-6">
-                                <h3 className="font-black">
-                                    Ringkasan per Lokasi
-                                </h3>
+                                <h3 className="font-black">Ringkasan per Lokasi</h3>
 
                                 <div className="mt-6 space-y-5">
-                                    {locationCounts.map(
-                                        ([
-                                            location,
-                                            count,
-                                        ]) => (
-                                            <div
-                                                key={location}
-                                            >
-                                                <div className="mb-2 flex justify-between gap-4 text-sm">
-                                                    <span className="font-semibold">
-                                                        {location}
-                                                    </span>
+                                    {locationCounts.map(([location, count]) => (
+                                        <div key={location}>
+                                            <div className="mb-2 flex justify-between gap-4 text-sm">
+                                                <span className="font-semibold">{location}</span>
 
-                                                    <span className="font-black">
-                                                        {count}
-                                                    </span>
-                                                </div>
-
-                                                <div className="h-2 overflow-hidden rounded-full bg-black/5">
-                                                    <div
-                                                        className="h-full rounded-full bg-[#0F2018]"
-                                                        style={{
-                                                            width: `${
-                                                                assets.length
-                                                                    ? (count /
-                                                                          assets.length) *
-                                                                      100
-                                                                    : 0
-                                                            }%`,
-                                                        }}
-                                                    />
-                                                </div>
+                                                <span className="font-black">{count}</span>
                                             </div>
-                                        ),
-                                    )}
 
-                                    {!locationCounts.length && (
-                                        <EmptyState />
-                                    )}
+                                            <div className="h-2 overflow-hidden rounded-full bg-black/5">
+                                                <div
+                                                    className="h-full rounded-full bg-[#0F2018]"
+                                                    style={{
+                                                        width: `${assets.length ? (count / assets.length) * 100 : 0}%`,
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {!locationCounts.length && <EmptyState />}
                                 </div>
                             </div>
                         </SimplePage>
@@ -1418,42 +1116,20 @@ export default function Dashboard() {
 
                     {/* SETTINGS */}
                     {active === 'settings' && (
-                        <SimplePage
-                            title="Settings"
-                            description="Informasi konfigurasi aplikasi."
-                            icon="settings"
-                        >
+                        <SimplePage title="Settings" description="Informasi konfigurasi aplikasi." icon="settings">
                             <div className="max-w-2xl rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
                                 <div className="space-y-3">
-                                    <SettingRow
-                                        label="Nama Perusahaan"
-                                        value="PT. Triata Mulia Indonesia"
-                                    />
+                                    <SettingRow label="Nama Perusahaan" value="PT. Triata Mulia Indonesia" />
 
-                                    <SettingRow
-                                        label="Database"
-                                        value="PostgreSQL"
-                                    />
+                                    <SettingRow label="Database" value="PostgreSQL" />
 
-                                    <SettingRow
-                                        label="Backend"
-                                        value="Laravel Go"
-                                    />
+                                    <SettingRow label="Backend" value="Laravel Go" />
 
-                                    <SettingRow
-                                        label="Frontend"
-                                        value="React + Inertia"
-                                    />
+                                    <SettingRow label="Frontend" value="React + Inertia" />
 
-                                    <SettingRow
-                                        label="FigCraft"
-                                        value="Connected"
-                                    />
+                                    <SettingRow label="FigCraft" value="Connected" />
 
-                                    <SettingRow
-                                        label="Total Data"
-                                        value={`${assets.length} aset`}
-                                    />
+                                    <SettingRow label="Total Data" value={`${assets.length} aset`} />
                                 </div>
                             </div>
                         </SimplePage>
@@ -1463,65 +1139,37 @@ export default function Dashboard() {
 
             {/* DETAIL MODAL */}
             {selected && (
-                <Modal
-                    title="Detail Aset"
-                    onClose={() => setSelected(null)}
-                >
+                <Modal title="Detail Aset" onClose={() => setSelected(null)}>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Detail
-                            label="Nomor Aset"
-                            value={selected.nomor_aset}
-                        />
+                        <Detail label="Nomor Aset" value={selected.nomor_aset} />
 
-                        <Detail
-                            label="Jenis Barang"
-                            value={selected.jenis_barang}
-                        />
+                        <Detail label="Jenis Barang" value={selected.jenis_barang} />
 
-                        <Detail
-                            label="Lokasi"
-                            value={selected.tempat}
-                        />
+                        <Detail label="Lokasi" value={selected.tempat} />
 
-                        <Detail
-                            label="Pengguna"
-                            value={selected.pengguna}
-                        />
+                        <Detail label="Pengguna" value={selected.pengguna} />
 
                         <div className="sm:col-span-2">
-                            <Detail
-                                label="Kondisi"
-                                value={selected.kondisi}
-                            />
+                            <Detail label="Kondisi" value={selected.kondisi} />
                         </div>
                     </div>
 
                     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                         <button
                             type="button"
-                            onClick={() =>
-                                openEdit(selected)
-                            }
+                            onClick={() => openEdit(selected)}
                             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F2018] px-5 py-3 text-sm font-bold text-white"
                         >
-                            <Icon
-                                name="edit"
-                                size={16}
-                            />
+                            <Icon name="edit" size={16} />
                             Edit
                         </button>
 
                         <button
                             type="button"
-                            onClick={() =>
-                                deleteAsset(selected)
-                            }
+                            onClick={() => deleteAsset(selected)}
                             className="flex items-center justify-center gap-2 rounded-xl bg-[#FFE1E1] px-5 py-3 text-sm font-bold text-[#9B3030]"
                         >
-                            <Icon
-                                name="trash"
-                                size={16}
-                            />
+                            <Icon name="trash" size={16} />
                             Hapus
                         </button>
                     </div>
@@ -1530,12 +1178,7 @@ export default function Dashboard() {
 
             {/* ADD / EDIT MODAL */}
             {showForm && (
-                <Modal
-                    title={
-                        editing ? 'Edit Aset' : 'Tambah Aset'
-                    }
-                    onClose={() => setShowForm(false)}
-                >
+                <Modal title={editing ? 'Edit Aset' : 'Tambah Aset'} onClose={() => setShowForm(false)}>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field
                             label="Nomor Aset"
@@ -1586,18 +1229,14 @@ export default function Dashboard() {
                         />
 
                         <div className="sm:col-span-2">
-                            <label className="mb-2 block text-xs font-bold text-black/55">
-                                Kondisi
-                            </label>
+                            <label className="mb-2 block text-xs font-bold text-black/55">Kondisi</label>
 
                             <input
                                 value={form.kondisi}
                                 onChange={(event) =>
                                     setForm({
                                         ...form,
-                                        kondisi:
-                                            event.target
-                                                .value,
+                                        kondisi: event.target.value,
                                     })
                                 }
                                 className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm outline-none focus:border-[#0F2018]"
@@ -1609,9 +1248,7 @@ export default function Dashboard() {
                     <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <button
                             type="button"
-                            onClick={() =>
-                                setShowForm(false)
-                            }
+                            onClick={() => setShowForm(false)}
                             className="rounded-xl border border-[#C3C8C2] bg-white px-5 py-3 text-sm font-bold"
                         >
                             Batal
@@ -1623,11 +1260,7 @@ export default function Dashboard() {
                             onClick={saveAsset}
                             className="rounded-xl bg-[#0F2018] px-6 py-3 text-sm font-bold text-white disabled:opacity-50"
                         >
-                            {saving
-                                ? 'Menyimpan...'
-                                : editing
-                                  ? 'Simpan Perubahan'
-                                  : 'Tambah Aset'}
+                            {saving ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Tambah Aset'}
                         </button>
                     </div>
                 </Modal>
@@ -1650,18 +1283,12 @@ function KpiCard({
     className: string;
 }) {
     return (
-        <div
-            className={`rounded-[24px] border border-[#C3C8C2] p-5 ${className}`}
-        >
+        <div className={`rounded-[24px] border border-[#C3C8C2] p-5 ${className}`}>
             <div className="flex items-start justify-between gap-4">
                 <div>
-                    <p className="text-xs font-bold text-black/45">
-                        {label}
-                    </p>
+                    <p className="text-xs font-bold text-black/45">{label}</p>
 
-                    <p className="mt-3 text-4xl font-black tracking-tight">
-                        {value}
-                    </p>
+                    <p className="mt-3 text-4xl font-black tracking-tight">{value}</p>
                 </div>
 
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/75">
@@ -1669,9 +1296,7 @@ function KpiCard({
                 </div>
             </div>
 
-            <p className="mt-4 text-[11px] font-semibold text-black/40">
-                {description}
-            </p>
+            <p className="mt-4 text-[11px] font-semibold text-black/40">{description}</p>
         </div>
     );
 }
@@ -1689,9 +1314,7 @@ function DistributionCard({
         <section className="rounded-[24px] border border-[#C3C8C2] bg-[#FFFDF7] p-5 sm:p-6">
             <div className="mb-5">
                 <h3 className="font-black">{title}</h3>
-                <p className="mt-1 text-xs text-black/40">
-                    {description}
-                </p>
+                <p className="mt-1 text-xs text-black/40">{description}</p>
             </div>
 
             <div className="space-y-3">{children}</div>
@@ -1699,25 +1322,13 @@ function DistributionCard({
     );
 }
 
-function PageHeader({
-    title,
-    description,
-    action,
-}: {
-    title: string;
-    description: string;
-    action?: React.ReactNode;
-}) {
+function PageHeader({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
     return (
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                    {title}
-                </h2>
+                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">{title}</h2>
 
-                <p className="mt-1 text-sm text-black/45">
-                    {description}
-                </p>
+                <p className="mt-1 text-sm text-black/45">{description}</p>
             </div>
 
             {action}
@@ -1738,10 +1349,7 @@ function SimplePage({
 }) {
     return (
         <div>
-            <PageHeader
-                title={title}
-                description={description}
-            />
+            <PageHeader title={title} description={description} />
 
             <div className="mt-6">{children}</div>
         </div>
@@ -1760,60 +1368,32 @@ function ReportCard({
     className: string;
 }) {
     return (
-        <div
-            className={`rounded-[24px] border border-[#C3C8C2] p-6 ${className}`}
-        >
-            <p className="text-xs font-bold text-black/50">
-                {title}
-            </p>
+        <div className={`rounded-[24px] border border-[#C3C8C2] p-6 ${className}`}>
+            <p className="text-xs font-bold text-black/50">{title}</p>
 
-            <p className="mt-3 text-4xl font-black">
-                {value}
-            </p>
+            <p className="mt-3 text-4xl font-black">{value}</p>
 
-            <p className="mt-2 text-xs font-semibold text-black/40">
-                {subtitle}
-            </p>
+            <p className="mt-2 text-xs font-semibold text-black/40">{subtitle}</p>
         </div>
     );
 }
 
-function SettingRow({
-    label,
-    value,
-}: {
-    label: string;
-    value: string;
-}) {
+function SettingRow({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex flex-col gap-2 rounded-xl bg-[#F4F7F0] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-sm font-semibold text-black/45">
-                {label}
-            </span>
+            <span className="text-sm font-semibold text-black/45">{label}</span>
 
-            <span className="text-sm font-black">
-                {value}
-            </span>
+            <span className="text-sm font-black">{value}</span>
         </div>
     );
 }
 
-function Detail({
-    label,
-    value,
-}: {
-    label: string;
-    value: string;
-}) {
+function Detail({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded-xl bg-[#F4F7F0] p-4">
-            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">
-                {label}
-            </div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/35">{label}</div>
 
-            <div className="mt-2 text-sm font-bold">
-                {value || '-'}
-            </div>
+            <div className="mt-2 text-sm font-bold">{value || '-'}</div>
         </div>
     );
 }
@@ -1831,15 +1411,11 @@ function Field({
 }) {
     return (
         <div>
-            <label className="mb-2 block text-xs font-bold text-black/55">
-                {label}
-            </label>
+            <label className="mb-2 block text-xs font-bold text-black/55">{label}</label>
 
             <input
                 value={value}
-                onChange={(event) =>
-                    onChange(event.target.value)
-                }
+                onChange={(event) => onChange(event.target.value)}
                 placeholder={placeholder}
                 className="h-11 w-full rounded-xl border border-[#C3C8C2] bg-white px-4 text-sm outline-none transition placeholder:text-black/25 focus:border-[#0F2018]"
             />
@@ -1851,9 +1427,7 @@ function LoadingState() {
     return (
         <div className="flex flex-col items-center justify-center rounded-2xl bg-[#F4F7F0] py-16">
             <div className="h-7 w-7 animate-spin rounded-full border-2 border-black/10 border-t-[#0F2018]" />
-            <p className="mt-3 text-xs font-semibold text-black/40">
-                Memuat data inventaris...
-            </p>
+            <p className="mt-3 text-xs font-semibold text-black/40">Memuat data inventaris...</p>
         </div>
     );
 }
@@ -1861,9 +1435,7 @@ function LoadingState() {
 function EmptyState() {
     return (
         <div className="rounded-2xl bg-[#F4F7F0] py-12 text-center">
-            <p className="text-sm font-bold text-black/45">
-                Belum ada data.
-            </p>
+            <p className="text-sm font-bold text-black/45">Belum ada data.</p>
         </div>
     );
 }
@@ -1888,48 +1460,25 @@ function AssetTable({
             <table className="w-full min-w-[850px] border-collapse">
                 <thead>
                     <tr className="border-b border-[#C3C8C2] text-left text-[10px] font-black uppercase tracking-[0.12em] text-black/35">
-                        <th className="px-3 py-3">
-                            Nomor Aset
-                        </th>
-                        <th className="px-3 py-3">
-                            Jenis Barang
-                        </th>
-                        <th className="px-3 py-3">
-                            Lokasi
-                        </th>
-                        <th className="px-3 py-3">
-                            Pengguna
-                        </th>
-                        <th className="px-3 py-3">
-                            Kondisi
-                        </th>
-                        <th className="px-3 py-3 text-right">
-                            Aksi
-                        </th>
+                        <th className="px-3 py-3">Nomor Aset</th>
+                        <th className="px-3 py-3">Jenis Barang</th>
+                        <th className="px-3 py-3">Lokasi</th>
+                        <th className="px-3 py-3">Pengguna</th>
+                        <th className="px-3 py-3">Kondisi</th>
+                        <th className="px-3 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {assets.map((asset) => (
-                        <tr
-                            key={asset.id}
-                            className="border-b border-[#C3C8C2]/60 last:border-0 hover:bg-[#F7F9F4]"
-                        >
-                            <td className="px-3 py-4 text-sm font-black">
-                                {asset.nomor_aset || '-'}
-                            </td>
+                        <tr key={asset.id} className="border-b border-[#C3C8C2]/60 last:border-0 hover:bg-[#F7F9F4]">
+                            <td className="px-3 py-4 text-sm font-black">{asset.nomor_aset || '-'}</td>
 
-                            <td className="px-3 py-4 text-sm font-semibold">
-                                {asset.jenis_barang}
-                            </td>
+                            <td className="px-3 py-4 text-sm font-semibold">{asset.jenis_barang}</td>
 
-                            <td className="px-3 py-4 text-sm text-black/50">
-                                {asset.tempat || '-'}
-                            </td>
+                            <td className="px-3 py-4 text-sm text-black/50">{asset.tempat || '-'}</td>
 
-                            <td className="px-3 py-4 text-sm text-black/50">
-                                {asset.pengguna || '-'}
-                            </td>
+                            <td className="px-3 py-4 text-sm text-black/50">{asset.pengguna || '-'}</td>
 
                             <td className="px-3 py-4">
                                 <span
@@ -1938,50 +1487,22 @@ function AssetTable({
                                     )}`}
                                     title={asset.kondisi}
                                 >
-                                    <span className="truncate">
-                                        {asset.kondisi ||
-                                            '-'}
-                                    </span>
+                                    <span className="truncate">{asset.kondisi || '-'}</span>
                                 </span>
                             </td>
 
                             <td className="px-3 py-4">
                                 <div className="flex justify-end gap-1">
-                                    <ActionButton
-                                        title="Detail"
-                                        onClick={() =>
-                                            onView(asset)
-                                        }
-                                    >
-                                        <Icon
-                                            name="eye"
-                                            size={15}
-                                        />
+                                    <ActionButton title="Detail" onClick={() => onView(asset)}>
+                                        <Icon name="eye" size={15} />
                                     </ActionButton>
 
-                                    <ActionButton
-                                        title="Edit"
-                                        onClick={() =>
-                                            onEdit(asset)
-                                        }
-                                    >
-                                        <Icon
-                                            name="edit"
-                                            size={15}
-                                        />
+                                    <ActionButton title="Edit" onClick={() => onEdit(asset)}>
+                                        <Icon name="edit" size={15} />
                                     </ActionButton>
 
-                                    <ActionButton
-                                        title="Hapus"
-                                        danger
-                                        onClick={() =>
-                                            onDelete(asset)
-                                        }
-                                    >
-                                        <Icon
-                                            name="trash"
-                                            size={15}
-                                        />
+                                    <ActionButton title="Hapus" danger onClick={() => onDelete(asset)}>
+                                        <Icon name="trash" size={15} />
                                     </ActionButton>
                                 </div>
                             </td>
@@ -2010,9 +1531,7 @@ function ActionButton({
             onClick={onClick}
             title={title}
             className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
-                danger
-                    ? 'text-[#A73535] hover:bg-[#FFE8E8]'
-                    : 'text-black/45 hover:bg-[#EEF5E9] hover:text-[#0F2018]'
+                danger ? 'text-[#A73535] hover:bg-[#FFE8E8]' : 'text-black/45 hover:bg-[#EEF5E9] hover:text-[#0F2018]'
             }`}
         >
             {children}
