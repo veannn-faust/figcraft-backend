@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -12,6 +13,8 @@ type User struct {
 	ID              int64      `json:"id"`
 	Name            string     `json:"name"`
 	Email           string     `json:"email"`
+	Role            string     `json:"role"`
+	Status          string     `json:"status"`
 	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 	Password        string     `json:"-"`
 	RememberToken   *string    `json:"-"`
@@ -33,6 +36,14 @@ func (u User) AuthRememberToken() string {
 	}
 
 	return *u.RememberToken
+}
+
+func (u User) IsAdmin() bool {
+	return strings.EqualFold(u.Role, "admin")
+}
+
+func (u User) IsUser() bool {
+	return strings.EqualFold(u.Role, "user")
 }
 
 func CurrentUser(ctx context.Context) *User {

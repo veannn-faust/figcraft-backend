@@ -201,11 +201,6 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Put("/locations/{id}", locationsUpdate)
 	r.Delete("/locations/{id}", locationsDestroy)
 
-	r.Get("/users", usersIndex)
-	r.Post("/users", usersStore)
-	r.Put("/users/{id}", usersUpdate)
-	r.Delete("/users/{id}", usersDestroy)
-
 	_ = cfg
 }
 
