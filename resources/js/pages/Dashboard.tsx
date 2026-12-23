@@ -741,6 +741,30 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                                   : 'Sync FigCraft'}
                           </button>
 
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                try {
+                                    const response = await fetch('/api/auth/logout', {
+                                        method: 'POST',
+                                        credentials: 'same-origin',
+                                    });
+                                    const data = await response.json();
+
+                                    if (!response.ok || !data.ok) {
+                                        throw new Error(data.message || 'Logout gagal.');
+                                    }
+
+                                    window.location.href = '/login';
+                                } catch (error) {
+                                    alert(error instanceof Error ? error.message : 'Logout gagal.');
+                                }
+                            }}
+                            className="h-10 rounded-xl border border-[#C3C8C2] bg-[#FFFDF7] px-4 text-xs font-bold transition hover:bg-red-50 hover:text-red-700"
+                        >
+                            Logout
+                        </button>
+
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2018] text-sm font-black text-white">
                             I
                         </div>

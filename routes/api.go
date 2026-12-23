@@ -2,17 +2,78 @@ package routes
 
 import (
 	"app/jobs"
+	"app/models"
 	"app/services"
 	"encoding/json"
 	"fmt"
 	"strings"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/queue"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 )
+
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Remember bool   `json:"remember"`
+}
+
+func authLogin(r *web.Request) *web.Response {
+	input, err := r.Bind[LoginRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if input.Email == "" || input.Password == "" {
+		return web.Fail(fmt.Errorf("email dan password wajib diisi"))
+	}
+
+	if err := auth.Attempt(r, input.Email, input.Password, input.Remember); err != nil {
+		return web.Fail(err)
+	}
+
+	user := models.CurrentUser(r.Context())
+	if user == nil {
+		return web.Fail(fmt.Errorf("user tidak ditemukan setelah login"))
+	}
+
+	return web.JSON(map[string]any{
+		"ok":   true,
+		"user": user,
+	})
+}
+
+func authMe(r *web.Request) *web.Response {
+	user := models.CurrentUser(r.Context())
+
+	if user == nil {
+		return web.JSON(map[string]any{
+			"ok":            true,
+			"authenticated": false,
+			"user":          nil,
+		})
+	}
+
+	return web.JSON(map[string]any{
+		"ok":            true,
+		"authenticated": true,
+		"user":          user,
+	})
+}
+
+func authLogout(r *web.Request) *web.Response {
+	if err := auth.Logout(r); err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{
+		"ok": true,
+	})
+}
 
 type ExecuteRequest struct {
 	Command string         `json:"command"`
@@ -126,11 +187,11 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Post("/assets", assetsStore)
 	r.Put("/assets/{id}", assetsUpdate)
 	r.Delete("/assets/{id}", assetsDestroy)
-        r.Get("/maintenances", maintenancesIndex)
-        r.Post("/maintenances", maintenancesStore)
-        r.Put("/maintenances/{id}", maintenancesUpdate)
-        r.Delete("/maintenances/{id}", maintenancesDestroy)
-        r.Get("/categories", categoriesIndex)
+	r.Get("/maintenances", maintenancesIndex)
+	r.Post("/maintenances", maintenancesStore)
+	r.Put("/maintenances/{id}", maintenancesUpdate)
+	r.Delete("/maintenances/{id}", maintenancesDestroy)
+	r.Get("/categories", categoriesIndex)
 	r.Post("/categories", categoriesStore)
 	r.Put("/categories/{id}", categoriesUpdate)
 	r.Delete("/categories/{id}", categoriesDestroy)
@@ -139,6 +200,7 @@ func API(r *routing.Router, cfg *config.Config) {
 	r.Post("/locations", locationsStore)
 	r.Put("/locations/{id}", locationsUpdate)
 	r.Delete("/locations/{id}", locationsDestroy)
+
 	r.Get("/users", usersIndex)
 	r.Post("/users", usersStore)
 	r.Put("/users/{id}", usersUpdate)
@@ -858,12 +920,12 @@ type AssetRequest struct {
 	AssignedUserID *int64 `json:"assigned_user_id"`
 }
 type MaintenanceRequest struct {
-    AssetID   int64  `json:"asset_id"`
-    Tanggal   string `json:"tanggal"`
-    Jenis     string `json:"jenis"`
-    Deskripsi string `json:"deskripsi"`
-    Status    string `json:"status"`
-    Biaya     string `json:"biaya"`
+	AssetID   int64  `json:"asset_id"`
+	Tanggal   string `json:"tanggal"`
+	Jenis     string `json:"jenis"`
+	Deskripsi string `json:"deskripsi"`
+	Status    string `json:"status"`
+	Biaya     string `json:"biaya"`
 }
 
 type CategoryRequest struct {
@@ -990,72 +1052,72 @@ func assetsDestroy(r *web.Request) *web.Response {
 }
 
 func maintenancesIndex(r *web.Request) *web.Response {
-    items, err := services.From(r).Maintenance.All(r)
-    if err != nil {
-        return web.Fail(err)
-    }
-    return web.JSON(map[string]any{"ok": true, "count": len(items), "items": items})
+	items, err := services.From(r).Maintenance.All(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"ok": true, "count": len(items), "items": items})
 }
 
 func maintenancesStore(r *web.Request) *web.Response {
-    input, err := r.Bind[MaintenanceRequest]()
-    if err != nil {
-        return web.Fail(err)
-    }
+	input, err := r.Bind[MaintenanceRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    item, err := services.From(r).Maintenance.Create(r, services.Maintenance{
-        AssetID: input.AssetID,
-        Tanggal: input.Tanggal,
-        Jenis: input.Jenis,
-        Deskripsi: input.Deskripsi,
-        Status: input.Status,
-        Biaya: input.Biaya,
-    })
-    if err != nil {
-        return web.Fail(err)
-    }
+	item, err := services.From(r).Maintenance.Create(r, services.Maintenance{
+		AssetID:   input.AssetID,
+		Tanggal:   input.Tanggal,
+		Jenis:     input.Jenis,
+		Deskripsi: input.Deskripsi,
+		Status:    input.Status,
+		Biaya:     input.Biaya,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    return web.JSON(map[string]any{"ok": true, "item": item})
+	return web.JSON(map[string]any{"ok": true, "item": item})
 }
 
 func maintenancesUpdate(r *web.Request) *web.Response {
-    id, err := r.PathInt("id")
-    if err != nil {
-        return web.Fail(err)
-    }
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    input, err := r.Bind[MaintenanceRequest]()
-    if err != nil {
-        return web.Fail(err)
-    }
+	input, err := r.Bind[MaintenanceRequest]()
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    item, err := services.From(r).Maintenance.Update(r, id, services.Maintenance{
-        AssetID: input.AssetID,
-        Tanggal: input.Tanggal,
-        Jenis: input.Jenis,
-        Deskripsi: input.Deskripsi,
-        Status: input.Status,
-        Biaya: input.Biaya,
-    })
-    if err != nil {
-        return web.Fail(err)
-    }
+	item, err := services.From(r).Maintenance.Update(r, id, services.Maintenance{
+		AssetID:   input.AssetID,
+		Tanggal:   input.Tanggal,
+		Jenis:     input.Jenis,
+		Deskripsi: input.Deskripsi,
+		Status:    input.Status,
+		Biaya:     input.Biaya,
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    return web.JSON(map[string]any{"ok": true, "item": item})
+	return web.JSON(map[string]any{"ok": true, "item": item})
 }
 
 func maintenancesDestroy(r *web.Request) *web.Response {
-    id, err := r.PathInt("id")
-    if err != nil {
-        return web.Fail(err)
-    }
+	id, err := r.PathInt("id")
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    item, err := services.From(r).Maintenance.Delete(r, id)
-    if err != nil {
-        return web.Fail(err)
-    }
+	item, err := services.From(r).Maintenance.Delete(r, id)
+	if err != nil {
+		return web.Fail(err)
+	}
 
-    return web.JSON(map[string]any{"ok": true, "item": item})
+	return web.JSON(map[string]any{"ok": true, "item": item})
 }
 func categoriesIndex(r *web.Request) *web.Response {
 	items, err := services.From(r).Categories.All(r)
