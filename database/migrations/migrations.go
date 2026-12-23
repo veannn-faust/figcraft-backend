@@ -12,4 +12,5 @@ var All = []db.Migration{
 	{Name: "2026_12_22_062346_create_locations_table", Run: createLocationsTable},
 	{Name: "2026_12_22_065253_add_profile_fields_to_users_table", Run: addProfileFieldsToUsersTable},
 	{Name: "2026_12_22_074500_add_relations_to_assets_table", Run: addRelationsToAssetsTable},
+        {Name: "2026_12_22_083000_create_maintenances_table", Run: createMaintenanceTable},
 }

@@ -15,6 +15,7 @@ type Services struct {
 	Categories *CategoriesService
 	Locations  *LocationsService
 	Users      *UsersService
+	Maintenance *MaintenanceService
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -30,6 +31,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Categories: NewCategoriesService(),
 		Locations:  NewLocationsService(),
 		Users:      NewUsersService(),
+		Maintenance: NewMaintenanceService(),
 	}
 }
 
