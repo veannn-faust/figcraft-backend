@@ -275,6 +275,7 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
     const [saving, setSaving] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
+    const [figCraftOnline, setFigCraftOnline] = useState(false);
     const [lastSyncAt, setLastSyncAt] = useState<string>('');
 
     useEffect(() => {
@@ -286,6 +287,33 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                 }
             })
             .catch((error) => console.error('Gagal memuat user:', error));
+    }, []);
+
+    useEffect(() => {
+        async function checkFigCraftStatus() {
+            try {
+                const response = await fetch('/api/figcraft/dashboard/status', {
+                    cache: 'no-store',
+                });
+
+                const data = await response.json();
+
+                setFigCraftOnline(response.ok && data.ok && data.figcraft === 'online');
+
+                if (response.ok && data.ok && data.figcraft === 'online') {
+                    setLastSyncAt(String(data.last_sync_time ?? ''));
+                }
+            } catch (error) {
+                console.error('Gagal mengecek status FigCraft:', error);
+                setFigCraftOnline(false);
+            }
+        }
+
+        checkFigCraftStatus();
+
+        const interval = window.setInterval(checkFigCraftStatus, 10000);
+
+        return () => window.clearInterval(interval);
     }, []);
 
     useEffect(() => {
@@ -719,9 +747,9 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                                 className={`h-2.5 w-2.5 rounded-full ${
                                     syncStatus === 'syncing'
                                         ? 'animate-pulse bg-[#F0B429]'
-                                        : syncStatus === 'synced'
+                                        : figCraftOnline
                                           ? 'bg-[#4DAA78]'
-                                          : 'bg-black/20'
+                                          : 'bg-[#E05252]'
                                 }`}
                             />
                             <span className="text-xs font-bold text-[#0F2018]">
@@ -729,7 +757,7 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                                     ? 'Syncing...'
                                     : syncStatus === 'synced'
                                       ? `Synced ${lastSyncAt || ''}`
-                                      : 'Ready'}
+                                      : figCraftOnline ? 'FigCraft Online' : 'FigCraft Offline'}
                             </span>
                         </div>
 
@@ -1223,7 +1251,7 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
 
                                     <SettingRow label="Frontend" value="React + Inertia" />
 
-                                    <SettingRow label="FigCraft" value="Connected" />
+                                    <SettingRow label="FigCraft" value={figCraftOnline ? "Online" : "Offline"} />
 
                                     <SettingRow label="Total Data" value={`${assets.length} aset`} />
                                 </div>

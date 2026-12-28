@@ -16,8 +16,9 @@ type FigCraftClient struct {
 	Addr  string
 	Token string
 
-	mu     sync.Mutex
-	nextID int
+	TokenPath string
+	mu        sync.Mutex
+	nextID    int
 }
 
 type FigCraftResponse struct {
@@ -51,9 +52,10 @@ func NewFigCraftClient() (*FigCraftClient, error) {
 	}
 
 	return &FigCraftClient{
-		Addr:  addr,
-		Token: token,
-		nextID: 1,
+		Addr:      addr,
+		Token:     token,
+		TokenPath: tokenPath,
+		nextID:    1,
 	}, nil
 }
 
@@ -78,10 +80,19 @@ func (c *FigCraftClient) Call(
 	} else {
 		_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 	}
+	tokenData, err := os.ReadFile(c.TokenPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read FigCraft token: %w", err)
+	}
+
+	token := strings.TrimSpace(string(tokenData))
+	if token == "" {
+		return nil, fmt.Errorf("FigCraft token is empty")
+	}
 
 	request := map[string]any{
 		"id":     id,
-		"token":  c.Token,
+		"token":  token,
 		"method": method,
 		"params": params,
 	}

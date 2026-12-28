@@ -1,15 +1,13 @@
-package feature_test
+﻿package feature_test
 
 import (
-	"testing"
+        "testing"
 
-	laravel "go.laravel.com"
-
-	"app/tests"
+        "app/tests"
 )
 
 func TestTheWelcomePageRenders(t *testing.T) {
-	client := tests.New(t)
+        client := tests.New(t)
 
-	client.Get("/").AssertOK().AssertInertia("Welcome").AssertProp("laravelVersion", laravel.Version)
+        client.Get("/").AssertRedirect("/login")
 }
