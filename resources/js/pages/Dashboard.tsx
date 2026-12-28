@@ -258,6 +258,7 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
 }
 
 export default function Dashboard() {
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [assets, setAssets] = useState<Asset[]>([]);
     const [active, setActive] = useState<MenuKey>('dashboard');
     const [loading, setLoading] = useState(true);
@@ -275,6 +276,17 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced'>('idle');
     const [lastSyncAt, setLastSyncAt] = useState<string>('');
+
+    useEffect(() => {
+        fetch('/api/auth/me', { cache: 'no-store' })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.ok && data.authenticated) {
+                    setCurrentUser(data.user);
+                }
+            })
+            .catch((error) => console.error('Gagal memuat user:', error));
+    }, []);
 
     useEffect(() => {
         async function loadMasterData() {
@@ -645,7 +657,7 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                     </p>
 
                     <nav className="space-y-1">
-                        {menuItems.map((item) => (
+                        {menuItems.filter((item) => item.key !== 'pengguna' || currentUser?.role === 'admin').map((item) => (
                             <button
                                 key={item.key}
                                 type="button"
