@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"fmt"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -19,10 +18,7 @@ type Services struct {
 }
 
 func New(env *config.Env, app *laravel.App) Services {
-	figcraft, err := NewFigCraftClient()
-	if err != nil {
-		panic(fmt.Sprintf("failed to initialize FigCraft client: %v", err))
-	}
+       figcraft, _ := NewFigCraftClient()
 
 	return Services{
 		FigCraft:   figcraft,
