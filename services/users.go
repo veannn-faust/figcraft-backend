@@ -12,10 +12,10 @@ type User struct {
 	ID         int64  `json:"id"`
 	Name       string `json:"name"`
 	Email      string `json:"email"`
-	Jabatan    string `json:"jabatan"`
-	Departemen string `json:"departemen"`
-	Status     string `json:"status"`
-	Role       string `json:"role"`
+	Jabatan    *string `json:"jabatan"`
+	Departemen *string `json:"departemen"`
+	Status     *string `json:"status"`
+	Role       *string `json:"role"`
 	Password   string `json:"-"`
 }
 
@@ -23,6 +23,10 @@ type UsersService struct{}
 
 func NewUsersService() *UsersService {
 	return &UsersService{}
+}
+
+func StringPtr(value string) *string {
+    return &value
 }
 
 func (s *UsersService) All(ctx context.Context) ([]User, error) {

@@ -1182,10 +1182,10 @@ func usersStore(r *web.Request) *web.Response {
 	item, err := services.From(r).Users.Create(r, services.User{
 		Name:       input.Name,
 		Email:      input.Email,
-		Jabatan:    input.Jabatan,
-		Departemen: input.Departemen,
-		Status:     input.Status,
-		Role:       input.Role,
+		Jabatan:    services.StringPtr(input.Jabatan),
+		Departemen: services.StringPtr(input.Departemen),
+		Status:     services.StringPtr(input.Status),
+		Role:       services.StringPtr(input.Role),
 		Password:   input.Password,
 	})
 	if err != nil {
@@ -1206,10 +1206,10 @@ func usersUpdate(r *web.Request) *web.Response {
 	item, err := services.From(r).Users.Update(r, id, services.User{
 		Name:       input.Name,
 		Email:      input.Email,
-		Jabatan:    input.Jabatan,
-		Departemen: input.Departemen,
-		Status:     input.Status,
-		Role:       input.Role,
+		Jabatan:    services.StringPtr(input.Jabatan),
+		Departemen: services.StringPtr(input.Departemen),
+		Status:     services.StringPtr(input.Status),
+		Role:       services.StringPtr(input.Role),
 		Password:   input.Password,
 	})
 	if err != nil {
