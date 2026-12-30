@@ -752,13 +752,6 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                                           : 'bg-[#E05252]'
                                 }`}
                             />
-                            <span className="text-xs font-bold text-[#0F2018]">
-                                {syncStatus === 'syncing'
-                                    ? 'Syncing...'
-                                    : syncStatus === 'synced'
-                                      ? `Synced ${lastSyncAt || ''}`
-                                      : figCraftOnline ? 'FigCraft Online' : 'FigCraft Offline'}
-                            </span>
                         </div>
 
                         <button
@@ -769,17 +762,6 @@ const [masterUsers, setMasterUsers] = useState<User[]>([]);
                             <Icon name="refresh" size={15} />
                             Refresh
                         </button>
-                          <button
-                              type="button"
-                              onClick={syncFigCraftDashboard}
-                              disabled={syncStatus === 'syncing'}
-                              className="hidden h-10 items-center gap-2 rounded-xl bg-[#B7F34A] px-4 text-xs font-black text-[#0F2018] transition hover:brightness-95 disabled:cursor-wait disabled:opacity-60 sm:flex"
-                          >
-                              <Icon name="refresh" size={15} />
-                              {syncStatus === 'syncing'
-                                  ? 'Syncing...'
-                                  : 'Sync FigCraft'}
-                          </button>
 
                         <button
                             type="button"
